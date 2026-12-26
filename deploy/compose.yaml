@@ -2,7 +2,7 @@ name: acnet
 
 services:
   mongo:
-    image: mongo:7
+    image: mongo:9
     restart: unless-stopped
     command: ["mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
     volumes:
