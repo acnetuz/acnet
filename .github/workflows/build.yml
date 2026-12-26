@@ -70,7 +70,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/no-such-page)" = 404
           docker rm -f smoke
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -81,3 +82,12 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
           provenance: mode=max
           sbom: true
+
+      - name: Report image size
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          platform=$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST" | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest')
+          size=$(docker buildx imagetools inspect --raw "$IMAGE@$platform" | jq '[.layers[].size] | add')
+          echo "$IMAGE: $((size / 1000000)) MB compressed (linux/amd64)" | tee -a "$GITHUB_STEP_SUMMARY"
