@@ -5,6 +5,7 @@
     "root_domain": "acnet.uz",
     "site_url": "https://acnet.uz",
     "app_url": "https://app.acnet.uz",
+    "admin_url": "https://admin.acnet.uz",
     "mx_host": "mx.acnet.uz",
     "bot_username": "acnetuz_bot",
     "support_email": "legal@acnet.uz",
@@ -16,12 +17,14 @@
     "bot_photo": "assets/bot-photo.png",
     "fonts": { "heading": "Libertinus Serif", "body": "Inter" },
     "colors": {
-      "navy": "#14213D",
-      "ink": "#1F2A44",
-      "parchment": "#F7F3EA",
-      "gold": "#B08D57",
-      "burgundy": "#7A1F2B",
-      "muted": "#6B7280"
+      "primary": "#004C84",
+      "primary_dark": "#00365E",
+      "accent": "#C4E6FF",
+      "bg": "#FFFFFF",
+      "surface": "#F3F8FC",
+      "ink": "#0F1E2E",
+      "muted": "#56677A",
+      "danger": "#B42318"
     }
   },
   "bot": {

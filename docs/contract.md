@@ -18,7 +18,7 @@ is relayed to the owner's Telegram chat by the bot; outbound letters go through 
 | `backend/acnet/locales/<lang>.json` | bot strings |
 | `webapp/` | Telegram Mini App, Vite + React + TS + Tailwind; started from `~/Projects/components/templates/telegram-app`, components from `~/Projects/components/` |
 | `site/` | Astro + React islands + Tailwind, `acnet.uz`; starts from `~/Projects/components/templates/admissions-landing` look |
-| `brand/` | HyperFrames sources for icon, banner, og image, bot photo; renders copied to `site/public/brand`, `webapp/public/brand`, `backend/assets`, `misc/images` |
+| `brand/` | HTML sources for icon, banner, og image, bot photo, rendered with headless Chromium; renders copied to `site/public/brand`, `webapp/public/brand`, `backend/assets`, `misc/images` |
 | `config/botconfig.json` | **all** brand strings, bot username, domains, colors, icon paths, enabled providers, limits. Nothing brand-specific is hardcoded. |
 | `legal/{tos,privacy}.<lang>.md` | ToS / Privacy, editable files, served by API and site |
 | `deploy/` | `compose.yaml` (mongo, backend, webapp, site, caddy), `Caddyfile` |
@@ -102,3 +102,95 @@ Profile photo cannot be set by Bot API — `docs/selfhost.md` explains uploading
 ## Identity providers port (`acnet.application.ports.IdentityProvider`)
 `async def verify(login, password, *, extra: dict) -> VerifiedIdentity` raising `InvalidCredentials` / `ProviderUnavailable`.
 Each provider = repository-like adapter + service, replaceable via `config.providers` and env base URLs; tests use `respx`.
+
+## Addendum: admin web, forwarding, aliases, status page (frozen 2026-12-26)
+
+### Palette and logo
+`config/botconfig.json` `brand.colors` keys: `primary #004C84`, `primary_dark #00365E`, `accent #C4E6FF`, `bg #FFFFFF`,
+`surface #F3F8FC`, `ink #0F1E2E`, `muted #56677A`, `danger #B42318`. The old navy/parchment/gold/burgundy keys are removed;
+CSS vars are `--c-<key>` (`--c-primary_dark`). No cream/parchment anywhere. The logo everywhere is the repo-root `icon.svg`
+(copied into each app's public dir; the root file is never modified). New brand key `admin_url: https://admin.acnet.uz`.
+`reserved_slugs` includes `admin`, `status`.
+
+### Address aliases
+`<a.b+tag>@domain` resolves like Gmail: everything from the first `+` is ignored and dots are ignored, case-insensitive.
+Mailboxes are unique per institution by **local key** = local part without dots (Mongo field `local_key`, backfilled for
+existing documents at startup). `find_open(institution_id, local)` and `find_by_address(local, domain)` match by local key,
+so requesting a dot variant of a taken address is a transfer request / `already_yours`. `+` is never allowed when creating.
+Role names (`admin administrator postmaster hostmaster webmaster abuse security root noreply no-reply support`, compared by
+local key) cannot be requested, personal mailboxes included: 422 `reserved_local_part`.
+
+### Request limits
+Display first/last name: 64 characters each (`invalid_name`). One open transfer per requester and mailbox (409
+`transfer_pending`). Per Telegram user: `/verify` 5 per 10 min, `POST /mailboxes` and `POST /outbound` 20 per hour each
+(429 `rate_limited`). Inbound SMTP: 50 recipients per message, 64 KB of headers, 50 attachments, one copy per chat.
+
+### Outbound moderation
+The sender name is fixed at submission. Moderators get the body in the notification (long bodies as `letter.txt`). Pending
+letters are denied, and the sender notified, when the mailbox is reassigned, transferred or deleted; approving a letter whose
+sender no longer owns the mailbox denies it (409 `mailbox_changed`). All mail is DKIM-signed with `d=<root_domain>`.
+
+### Forwarding to a personal email (one per user)
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | `/forwarding` | – | `Forwarding \| null` |
+| PUT | `/forwarding` | `{email}` | `Forwarding` (pending; sends a 6-digit code from `no-reply@<root_domain>`) |
+| POST | `/forwarding/verify` | `{code}` | `Forwarding` |
+| POST | `/forwarding/resend` | – | `Forwarding` |
+| DELETE | `/forwarding` | – | 204 |
+
+`Forwarding {email, status: "pending"|"verified", expires_at?}`. Error codes: `invalid_email`, `own_domain` (root domain,
+its subdomains, active custom domains), `rate_limited` (HTTP 429), `invalid_code`, `code_expired`, `mail_failed`,
+`mailbox_required` (user needs at least one active mailbox). Limits: resend cooldown 60s, 5 sends per user per 24h,
+3 per target email per 24h, code TTL 30 min, 5 wrong attempts invalidate the code; only an HMAC of the code is stored;
+counters survive DELETE. Inbound mail for a user with a verified forwarding address is delivered to Telegram as before and
+also re-sent: `From: "<original sender> via acnet" <no-reply@root>`, `Reply-To: original sender`, header `X-Acnet-Forwarded`,
+DKIM-signed, attachments included. Forwarding runs in a bounded background task; its failure never fails or delays SMTP.
+Inbound mail already carrying `X-Acnet-Forwarded` is not forwarded again. Without a valid DKIM signature aligned with the
+`From` domain the copy starts with a one-line "sender not verified" notice. A dropped or failed forward (60 s limit) is
+reported to the user in Telegram, at most once an hour.
+
+### Admins
+*Owners* = env `ADMIN_IDS`. *Recipients* = extra Telegram user ids stored in Mongo (`admin_recipients`), managed only by
+owners in the admin web. Owners and recipients receive every admin notification with its inline buttons and may decide them
+from Telegram; removal revokes immediately. Only owners may use the admin web and `/admin`.
+
+### Admin web login
+Owner sends `/admin` to the bot (private chat) → link `<admin_url>/#token=<t>` (random 256-bit, single use, 5 min, stored
+hashed) → SPA removes the fragment and POSTs it → cookie `acnet_admin` (HttpOnly, Secure, SameSite=Strict, Path=/api/v1/admin,
+12h, stored hashed; env `ADMIN_COOKIE_SECURE=0` only for local http). Every non-GET admin request needs header
+`X-Acnet-Admin: 1`, and an `Origin` header, when present, must equal `brand.admin_url` (env `ADMIN_ORIGIN` overrides).
+Ownership is re-checked on each request. Token exchange is rate limited.
+
+### Admin API (prefix `/api/v1/admin`; 401 `unauthorized`, 403 `forbidden`)
+`UserRef {id, telegram_id, name}` (name = display or original name, may be "").
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/session` | `{token}` | `{telegram_id}` + cookie |
+| GET | `/session` | – | `{telegram_id}` |
+| DELETE | `/session` | – | 204 |
+| GET | `/summary` | – | `{institutions, mailboxes, transfers, outbound, domains, users}` (first five = pending counts, users = total) |
+| GET | `/institutions?status=` | – | `[{id,name,provider,source_host?,status,domain?,created_at,users}]`; `source_host` = HEMIS host that vouched for the institution |
+| POST | `/institutions/{id}/domain` | `{slug}` | institution (errors `invalid_slug`, `reserved_slug`, `slug_taken`) |
+| POST | `/institutions/{id}/reject` | – | institution |
+| GET | `/mailboxes?status=&q=&limit=&offset=` | – | `{items:[{id,address?,local_part,domain?,kind,status,created_at,owner:UserRef,institution_name}], total}`; while `pending_admin`, `domain`/`address` are what approval will give |
+| POST | `/mailboxes/{id}/decide` | `{approve}` | mailbox row |
+| POST | `/mailboxes/{id}/reassign` | `{telegram_id}` | mailbox row. Target must be a verified user of the same institution (`user_not_found`, `other_institution`); open transfers and pending letters of the mailbox are denied; both users notified |
+| GET | `/transfers?status=` | – | `[{id,address,from:UserRef,to:UserRef,message?,owner_decision,admin_decision,status,created_at}]` |
+| POST | `/transfers/{id}/decide` | `{approve}` | transfer row |
+| GET | `/outbound?status=` | – | `[{id,mailbox_address,sender:UserRef,to,subject,body,files:[{name,size}],status,created_at}]` |
+| POST | `/outbound/{id}/decide` | `{approve}` | outbound row (atomic claim; second decision → 409 `already_decided`) |
+| GET | `/domains?status=` | – | `[{id,domain,scope,status,owner:UserRef,created_at}]` |
+| POST | `/domains/{id}/decide` | `{approve}` | domain row |
+| GET | `/users?q=&limit=&offset=` | – | `{items:[{id,telegram_id,name,verified,provider?,institution_name?,addresses:[str]}], total}`; `q` matches telegram id, name, address |
+| GET | `/recipients` | – | `[{telegram_id,label,owner:bool,added_at?}]` |
+| POST | `/recipients` | `{telegram_id, label?}` | the recipient. Sends a test message first; fails `unreachable` if the bot cannot message that id |
+| DELETE | `/recipients/{telegram_id}` | – | 204 (owners cannot be removed: `is_owner`) |
+
+`status` filters take the domain enum values; omitted = all, newest first. `limit` defaults 50, max 200.
+
+### Deploy
+`admin/` = Vite + React + TS + Tailwind SPA, image `ghcr.io/aliakseych/acnet-admin`, nginx on 8080, service `admin`;
+it calls same-origin `/api/v1/admin/*` (Caddy `admin.acnet.uz` proxies `/api/*` to the backend). Service `uptime-kuma`
+behind `status.acnet.uz`: public status page only, everything else behind Caddy basic auth. Backend port 8000 is not
+published; `/api/v1/internal/*` is not reachable through Caddy; backend env `SMTP_ENABLED=1` in compose.
