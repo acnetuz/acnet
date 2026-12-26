@@ -25,6 +25,16 @@ test.describe("webapp mock", () => {
     await expect(page).toHaveScreenshot("webapp-mailboxes.png", { maxDiffPixelRatio: 0.02, animations: "disabled" });
   });
 
+  test("onboarding: provider choice shows the matching fields", async ({ page }) => {
+    await page.goto(`${WEBAPP_URL}/?mock=unverified#/`);
+    await expect(page.getByRole("heading", { level: 1, name: t["onboarding.title"] })).toBeVisible();
+    await page.getByRole("radio", { name: /^HEMIS/ }).check();
+    await page.getByLabel(t["onboarding.hemisUniversity"]).fill("tuit");
+    await expect(page.getByText("student.tuit.uz")).toBeVisible();
+    await expect(page.getByLabel(t["onboarding.login.hemis"])).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  });
+
   test("bottom tabs open their screens", async ({ page }) => {
     await page.goto(`${WEBAPP_URL}/?mock=active#/`);
     const tabs = [
@@ -35,6 +45,10 @@ test.describe("webapp mock", () => {
     for (const tab of tabs) {
       await page.getByRole("link", { name: tab.label }).click();
       await expect(page.getByRole("heading", { level: 1, name: tab.heading })).toBeVisible();
+      // The mock answers after a delay; a baseline of the loading state would compare nothing.
+      if (tab.name === "compose") await expect(page.getByLabel(t["compose.from"])).toHaveValue(/.+/);
+      if (tab.name === "transfers") await expect(page.getByText(new RegExp(`@\\S*${rootDomain}`)).first()).toBeVisible();
+      if (tab.name === "profile") await expect(page.getByText(t["common.loading"])).toHaveCount(0);
       await expectNoHorizontalOverflow(page);
       await expect(page).toHaveScreenshot(`webapp-${tab.name}.png`, { maxDiffPixelRatio: 0.02, animations: "disabled" });
     }

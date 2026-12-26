@@ -14,7 +14,7 @@ export const config: PublicConfig = {
     bot_username: "acnetuz_bot",
     support_email: "legal@acnet.uz",
     legal_email: "legal@acnet.uz",
-    colors: { navy: "#14213D", parchment: "#F7F3EA", gold: "#B08D57" },
+    colors: { primary: "#004C84", primary_dark: "#00365E", accent: "#C4E6FF", bg: "#FFFFFF", surface: "#F3F8FC", ink: "#0F1E2E", muted: "#56677A", danger: "#B42318" },
     fonts: { heading: "Libertinus Serif", body: "Inter" },
   },
   languages: ["uz", "ru", "en", "kaa", "tg", "kk", "ky"],
@@ -66,6 +66,11 @@ export function makeApi(overrides: Partial<Record<keyof ApiClient, unknown>> = {
     getDomains: vi.fn(async () => []),
     addDomain: vi.fn(),
     checkDomain: vi.fn(),
+    getForwarding: vi.fn(async () => null),
+    setForwarding: vi.fn(),
+    verifyForwarding: vi.fn(),
+    resendForwarding: vi.fn(),
+    deleteForwarding: vi.fn(),
     ...overrides,
   };
   for (const [key, value] of Object.entries(base)) {

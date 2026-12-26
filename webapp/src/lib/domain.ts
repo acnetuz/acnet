@@ -30,6 +30,18 @@ export function validateLocalPart(input: string): LocalPartCheck {
 }
 
 /** Live preview of the address the mailbox will get; null while the local part is empty. */
+/**
+ * The personal local part the server derives from a name. Returns null for names that need
+ * transliteration, which only the server does.
+ */
+export function previewLocalPart(first: string, last: string): string | null {
+  const clean = (part: string) => part.toLowerCase().replace(/[‘’ʻʼ`']/g, "");
+  const parts = [clean(first), clean(last)];
+  if (parts.some((p) => !/^[\x20-\x7e]+$/.test(p))) return null;
+  const [a, b] = parts.map((p) => p.replace(/[^a-z0-9]/g, ""));
+  return a && b ? `${a}.${b}` : null;
+}
+
 export function addressPreview(localPart: string, domain: string): string | null {
   const local = localPart.trim().toLowerCase();
   return local ? `${local}@${domain}` : null;

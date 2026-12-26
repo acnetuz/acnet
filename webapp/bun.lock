@@ -6,7 +6,6 @@
       "name": "acnet-webapp",
       "dependencies": {
         "@fontsource/inter": "5.3.1",
-        "@fontsource/libertinus-serif": "5.3.1",
         "clsx": "2.1.1",
         "lucide-react": "1.89.0",
         "radix-ui": "1.8.4",
@@ -48,8 +47,6 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@fontsource/inter": ["@fontsource/inter@5.3.1", "", {}, "sha512-RaUCOltVCcHt10SO6RK5+93r+TfQkvgqZNetztdxEfEwb/+nLNGrDryDKg3giaDv5w5b9jL3WGFh4PIBUHhRHw=="],
-
-    "@fontsource/libertinus-serif": ["@fontsource/libertinus-serif@5.3.1", "", {}, "sha512-IPdPyPoEzgh1BXA67TQDar4/3R5eooJTvN0Ao4TjEkjDCesu5CFZ/ifmDm7BlC/3lyICUSVnZ6GAqcuy7OmHYQ=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

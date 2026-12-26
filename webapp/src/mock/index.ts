@@ -1,5 +1,5 @@
 import { ApiError, type ApiClient, type MailboxCreateBody, type MailboxCreateResult, type VerifyBody } from "../api/client";
-import type { CustomDomain, LangCode, Me, Mailbox, Outbound, ProviderId, PublicConfig, Transfer } from "../api/types";
+import type { CustomDomain, Forwarding, LangCode, Me, Mailbox, Outbound, ProviderId, PublicConfig, Transfer } from "../api/types";
 import { validateCustomDomain, validateLocalPart } from "../lib/domain";
 import { dnsRecords, initialState, MOCK_NAME, MOCK_SLUG, publicConfigFromBotconfig, type MockScenario, type MockState } from "./fixtures";
 
@@ -10,6 +10,9 @@ const SCENARIOS: readonly MockScenario[] = ["active", "pending", "rejected", "un
 /** Local parts that another owner already holds, so requesting them creates a transfer. */
 const FOREIGN_LOCAL_PARTS: Record<string, true> = { director: true, office: true, principal: true };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** The code the mock "emails" for forwarding verification. */
+export const MOCK_CODE = "123456";
+const localKey = (address: string) => address.replaceAll(".", "");
 
 /** Reads `?mock=<scenario>` from the page URL; unknown values fall back to "active". */
 export function scenarioFromSearch(search: string): MockScenario {
@@ -42,6 +45,19 @@ export function createMockApi({ config = publicConfigFromBotconfig(), scenario =
   let seq = 100;
   const nextId = (prefix: string) => `${prefix}-${++seq}`;
   const checks = new Map<string, number>();
+  let codeSends = 0;
+  let codeAttempts = 0;
+
+  const sendCode = (email: string): Forwarding => {
+    if (++codeSends > 5) throw new ApiError(429, "rate_limited", "Too many codes");
+    codeAttempts = 0;
+    state.forwarding = { email, status: "pending", expires_at: new Date(Date.now() + 30 * 60_000).toISOString() };
+    return state.forwarding;
+  };
+  const pendingForwarding = (): Forwarding => {
+    if (state.forwarding?.status !== "pending") throw notFound();
+    return state.forwarding;
+  };
 
   const pause = () => (latencyMs > 0 ? new Promise<void>((resolve) => setTimeout(resolve, latencyMs)) : Promise.resolve());
   async function call<T>(fn: () => T): Promise<T> {
@@ -78,6 +94,7 @@ export function createMockApi({ config = publicConfigFromBotconfig(), scenario =
       ),
     verify: (body: VerifyBody) =>
       call(() => {
+        if (body.login === "limit") throw new ApiError(429, "rate_limited", "Too many attempts");
         if (body.login === "wrong" || body.password === "wrong") {
           throw new ApiError(422, "invalid_credentials", "Login or password is incorrect");
         }
@@ -110,7 +127,7 @@ export function createMockApi({ config = publicConfigFromBotconfig(), scenario =
         if (body.kind === "personal") {
           const localPart = `${MOCK_NAME.first}.${MOCK_NAME.last}`.toLowerCase();
           const address = `${localPart}@${domain}`;
-          if (state.mailboxes.some((m) => m.address === address)) throw conflict();
+          if (state.mailboxes.some((m) => localKey(m.address) === localKey(address))) throw conflict();
           const mailbox: Mailbox = {
             id: nextId("mbx"),
             address,
@@ -128,9 +145,9 @@ export function createMockApi({ config = publicConfigFromBotconfig(), scenario =
         const customCount = state.mailboxes.filter((m) => m.kind === "custom").length;
         if (customCount >= config.limits.custom_mailboxes_per_user) throw invalid("Custom mailbox limit reached");
         const address = `${check.localPart}@${domain}`;
-        if (state.mailboxes.some((m) => m.address === address)) throw conflict();
+        if (state.mailboxes.some((m) => localKey(m.address) === localKey(address))) throw conflict();
 
-        if (FOREIGN_LOCAL_PARTS[check.localPart] === true) {
+        if (FOREIGN_LOCAL_PARTS[localKey(check.localPart)] === true) {
           const transfer: Transfer = {
             id: nextId("tr"),
             address,
@@ -231,6 +248,34 @@ export function createMockApi({ config = publicConfigFromBotconfig(), scenario =
         checks.set(id, count);
         if (count >= 2 && domain.status === "pending_dns") domain.status = "pending_admin";
         return domain;
+      }),
+
+    getForwarding: () => call(() => state.forwarding),
+    setForwarding: (email) =>
+      call(() => {
+        requireVerified();
+        const value = email.trim().toLowerCase();
+        if (!EMAIL.test(value)) throw new ApiError(422, "invalid_email", "Invalid email");
+        const host = value.slice(value.indexOf("@") + 1);
+        if (host === root || host.endsWith(`.${root}`)) throw new ApiError(422, "own_domain", "Use an outside address");
+        if (!state.mailboxes.some((m) => m.status === "active")) throw new ApiError(409, "mailbox_required", "No active mailbox");
+        return sendCode(value);
+      }),
+    verifyForwarding: (code) =>
+      call(() => {
+        const current = pendingForwarding();
+        if (codeAttempts >= 5) throw new ApiError(422, "code_expired", "Code expired");
+        if (code !== MOCK_CODE) {
+          codeAttempts++;
+          throw new ApiError(422, "invalid_code", "Wrong code");
+        }
+        state.forwarding = { email: current.email, status: "verified" };
+        return state.forwarding;
+      }),
+    resendForwarding: () => call(() => sendCode(pendingForwarding().email)),
+    deleteForwarding: () =>
+      call(() => {
+        state.forwarding = null;
       }),
   };
 }

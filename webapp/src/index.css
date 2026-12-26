@@ -4,11 +4,11 @@
 
 /* Brand colours and fonts are published at runtime by applyBrand(); CSS only maps them to roles. */
 @theme inline {
-  --font-serif: var(--font-heading);
   --font-sans: var(--font-body);
 
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-brand-text: var(--brand-text);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -17,7 +17,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-input: var(--input-border);
   --color-ring: var(--ring);
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
@@ -30,28 +30,35 @@
 
 /* Telegram theme variables win when present; brand colours are the fallback. */
 :root {
-  --brand: var(--tg-theme-button-color, var(--c-navy));
-  --brand-foreground: var(--tg-theme-button-text-color, var(--c-parchment));
-  --background: var(--tg-theme-bg-color, var(--c-parchment));
+  --brand: var(--tg-theme-button-color, var(--c-primary));
+  --brand-foreground: var(--tg-theme-button-text-color, var(--c-bg));
+  --brand-text: var(--tg-theme-link-color, var(--c-primary));
+  --background: var(--tg-theme-bg-color, var(--c-bg));
   --foreground: var(--tg-theme-text-color, var(--c-ink));
-  --card: var(--tg-theme-secondary-bg-color, color-mix(in oklab, var(--c-parchment) 92%, white));
-  --muted: color-mix(in oklab, var(--foreground) 6%, var(--background));
+  --card: var(--tg-theme-secondary-bg-color, var(--c-surface));
+  --muted: color-mix(in oklab, var(--foreground) 7%, var(--background));
   --muted-foreground: var(--tg-theme-hint-color, var(--c-muted));
-  --accent: color-mix(in oklab, var(--c-gold) 14%, var(--background));
+  --accent: color-mix(in oklab, var(--c-accent) 50%, var(--background));
   --accent-foreground: var(--foreground);
-  --border: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --ring: var(--c-gold);
-  --danger: var(--c-burgundy);
-  --danger-foreground: var(--c-parchment);
-  --danger-muted: color-mix(in oklab, var(--c-burgundy) 12%, transparent);
+  --border: color-mix(in oklab, var(--foreground) 14%, transparent);
+  /* Control outlines need 3:1 against the page and cards, unlike decorative borders. */
+  --input-border: color-mix(in srgb, var(--foreground) 55%, var(--background));
+  --ring: var(--brand-text);
+  --danger: var(--tg-theme-destructive-text-color, var(--c-danger));
+  --danger-foreground: var(--c-bg);
+  --danger-muted: color-mix(in oklab, var(--danger) 10%, transparent);
 }
 
 .dark {
-  --background: var(--tg-theme-bg-color, color-mix(in oklab, var(--c-navy) 88%, black));
-  --foreground: var(--tg-theme-text-color, var(--c-parchment));
-  --card: var(--tg-theme-secondary-bg-color, color-mix(in oklab, var(--c-navy) 70%, white));
-  --muted-foreground: var(--tg-theme-hint-color, color-mix(in oklab, var(--c-parchment) 60%, transparent));
-  --accent-foreground: var(--c-parchment);
+  color-scheme: dark;
+  --brand: var(--tg-theme-button-color, color-mix(in oklab, var(--c-primary) 75%, var(--c-accent)));
+  --brand-text: var(--tg-theme-link-color, var(--c-accent));
+  --background: var(--tg-theme-bg-color, var(--c-ink));
+  --foreground: var(--tg-theme-text-color, var(--c-surface));
+  --card: var(--tg-theme-secondary-bg-color, color-mix(in oklab, var(--c-ink) 92%, var(--c-accent)));
+  --muted-foreground: var(--tg-theme-hint-color, color-mix(in oklab, var(--c-surface) 65%, var(--c-ink)));
+  --accent: color-mix(in oklab, var(--c-primary) 45%, var(--background));
+  --danger: var(--tg-theme-destructive-text-color, color-mix(in oklab, var(--c-danger) 55%, white));
 }
 
 @layer base {

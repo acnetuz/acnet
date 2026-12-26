@@ -47,9 +47,8 @@ describe("applyBrand", () => {
 
     applyBrand(config, root);
 
-    expect(root.style.getPropertyValue("--c-navy")).toBe(config.brand.colors.navy);
-    expect(root.style.getPropertyValue("--c-gold")).toBe(config.brand.colors.gold);
-    expect(root.style.getPropertyValue("--font-heading")).toContain(config.brand.fonts.heading);
+    expect(root.style.getPropertyValue("--c-primary")).toBe(config.brand.colors.primary);
+    expect(root.style.getPropertyValue("--c-primary_dark")).toBe(config.brand.colors.primary_dark);
     expect(root.style.getPropertyValue("--font-body")).toContain(config.brand.fonts.body);
     expect(document.title).toBe(config.brand.name);
   });

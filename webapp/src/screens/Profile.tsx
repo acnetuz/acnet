@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { LangCode, Me, Name } from "@/api/types";
+import { ForwardingSection } from "@/components/forwarding/forwarding-section";
 import { Button } from "@/components/kit/tactile-button";
 import { cardClass, errorMessage, headingClass, inputClass, type ScreenProps } from "./common";
 
@@ -65,7 +66,7 @@ export default function Profile({ api, t, config, me, onMeChange }: ProfileProps
   const providerTitle = me.provider ? config.providers[me.provider].title : "";
 
   return (
-    <section className="flex flex-col gap-5 px-5 pb-10 pt-6">
+    <section className="flex flex-col gap-4 px-4 pb-10 pt-6">
       <h1 className={headingClass}>{t("profile.title")}</h1>
 
       <div className={`${cardClass} flex flex-col gap-1`}>
@@ -101,6 +102,8 @@ export default function Profile({ api, t, config, me, onMeChange }: ProfileProps
         </Button>
       </form>
 
+      <ForwardingSection api={api} t={t} rootDomain={config.brand.root_domain} />
+
       <div className={`${cardClass} flex flex-col gap-1.5`}>
         <label htmlFor="profile-language" className="text-sm font-medium">
           {t("profile.language")}
@@ -119,7 +122,7 @@ export default function Profile({ api, t, config, me, onMeChange }: ProfileProps
         </select>
       </div>
 
-      <nav aria-label={t("profile.title")} className={`${cardClass} flex flex-col divide-y divide-border p-0`}>
+      <nav aria-label={t("profile.title")} className={`${cardClass} flex flex-col divide-y divide-border !p-0`}>
         {SECTION_LINKS.map((link) => (
           <a key={link.href} href={link.href} className="px-4 py-3 text-sm font-medium">
             {t(link.labelKey)}

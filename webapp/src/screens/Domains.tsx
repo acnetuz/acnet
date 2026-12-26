@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { CustomDomain } from "@/api/types";
 import { validateCustomDomain } from "@/lib/domain";
-import { cardClass, errorMessage, headingClass, inputClass, primaryButtonClass, type ScreenProps } from "./common";
+import { cardClass, errorMessage, headingClass, inputClass, type ScreenProps } from "./common";
+import { Button } from "@/components/kit/tactile-button";
+import { BadgeStatus } from "@/components/kit/badge-status";
 
 type Scope = "institution" | "personal";
 
@@ -15,7 +17,6 @@ export default function Domains({ api, t, config }: ScreenProps) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const navy = config.brand.colors.navy;
   const mx = config.brand.mx_host;
   const root = config.brand.root_domain;
 
@@ -106,15 +107,15 @@ export default function Domains({ api, t, config }: ScreenProps) {
           </select>
           <span className="text-xs opacity-70">{t("domains.scopeHint")}</span>
         </div>
-        {fieldError && <p role="alert" className="text-sm text-red-700">{fieldError}</p>}
-        <button type="submit" className={primaryButtonClass} style={{ background: navy }} disabled={adding}>
+        {fieldError && <p role="alert" className="text-sm text-danger">{fieldError}</p>}
+        <Button type="submit" disabled={adding}>
           {t("domains.add")}
-        </button>
+        </Button>
       </form>
 
       {notice && <p role="status" className="text-sm">{notice}</p>}
-      {actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
-      {loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
+      {actionError && <p role="alert" className="text-sm text-danger">{actionError}</p>}
+      {loadError && <p role="alert" className="text-sm text-danger">{loadError}</p>}
       {domains && domains.length === 0 && <p className="text-sm opacity-70">{t("domains.empty")}</p>}
 
       <ul className="flex flex-col gap-4">
@@ -124,9 +125,7 @@ export default function Domains({ api, t, config }: ScreenProps) {
             <li key={d.id} className={`${cardClass} flex flex-col gap-3`}>
               <div className="flex items-start justify-between gap-2">
                 <span className="break-all font-medium">{d.domain}</span>
-                <span className="shrink-0 rounded-full px-2 py-0.5 text-xs" style={{ background: config.brand.colors.parchment, color: navy }}>
-                  {t(`domains.status.${d.status}`)}
-                </span>
+                <BadgeStatus status={d.status} label={t(`domains.status.${d.status}`)} />
               </div>
               <span className="text-xs opacity-70">{t(`domains.scope.${d.scope}`)}</span>
 
@@ -134,7 +133,7 @@ export default function Domains({ api, t, config }: ScreenProps) {
                 <div className="flex flex-col gap-2">
                   <h3 className="text-sm font-semibold">{t("domains.records")}</h3>
                   {d.records.map((r, i) => (
-                    <div key={`${r.type}-${i}`} className="flex flex-col gap-1 rounded-xl border border-black/10 p-2 text-xs">
+                    <div key={`${r.type}-${i}`} className="flex flex-col gap-1 rounded-xl border border-border p-2 text-xs">
                       <span>
                         <span className="font-medium">{t("domains.recordType")}: </span>
                         {r.type}
@@ -169,15 +168,13 @@ export default function Domains({ api, t, config }: ScreenProps) {
                     <li>{t("domains.steps.five")}</li>
                   </ol>
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className={primaryButtonClass}
-                    style={{ background: navy }}
                     disabled={busyId === d.id}
                     onClick={() => void check(d)}
                   >
                     {busyId === d.id ? t("common.checking") : t("common.check")}
-                  </button>
+                  </Button>
                 </>
               )}
             </li>

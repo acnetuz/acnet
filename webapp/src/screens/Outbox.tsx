@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Outbound } from "@/api/types";
+import { formatDateTime } from "@/lib/date";
 import { cardClass, errorMessage, headingClass, type ScreenProps } from "./common";
+import { BadgeStatus } from "@/components/kit/badge-status";
 
-export default function Outbox({ api, t, config }: ScreenProps) {
+export default function Outbox({ api, t, me }: ScreenProps) {
   const [items, setItems] = useState<Outbound[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const navy = config.brand.colors.navy;
 
   useEffect(() => {
     api
@@ -21,7 +22,7 @@ export default function Outbox({ api, t, config }: ScreenProps) {
         <p className="text-sm opacity-70">{t("outbound.description")}</p>
       </header>
 
-      {loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
+      {loadError && <p role="alert" className="text-sm text-danger">{loadError}</p>}
       {items && items.length === 0 && <p className="text-sm opacity-70">{t("outbound.empty")}</p>}
 
       <ul className="flex flex-col gap-3">
@@ -29,15 +30,13 @@ export default function Outbox({ api, t, config }: ScreenProps) {
           <li key={o.id} className={`${cardClass} flex flex-col gap-1`}>
             <div className="flex items-start justify-between gap-2">
               <span className="break-all font-medium">{o.subject || "—"}</span>
-              <span className="shrink-0 rounded-full px-2 py-0.5 text-xs" style={{ background: config.brand.colors.parchment, color: navy }}>
-                {t(`outbound.status.${o.status}`)}
-              </span>
+              <BadgeStatus status={o.status} label={t(`outbound.status.${o.status}`)} />
             </div>
             <span className="text-sm">{t("outbound.to", { to: o.to })}</span>
             <span className="break-all text-xs opacity-70">{o.mailbox_address}</span>
             {o.files.length > 0 && <span className="text-xs opacity-70">{t("outbound.files", { count: o.files.length })}</span>}
             <time className="text-xs opacity-60" dateTime={o.created_at}>
-              {new Date(o.created_at).toLocaleString()}
+              {formatDateTime(o.created_at, me.locale)}
             </time>
           </li>
         ))}

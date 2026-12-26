@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Transfer } from "@/api/types";
-import { cardClass, errorMessage, headingClass, primaryButtonClass, type ScreenProps } from "./common";
+import { cardClass, errorMessage, headingClass, type ScreenProps } from "./common";
+import { Button } from "@/components/kit/tactile-button";
 
 export default function Transfers({ api, t, config }: ScreenProps) {
   const [transfers, setTransfers] = useState<Transfer[] | null>(null);
@@ -8,7 +9,6 @@ export default function Transfers({ api, t, config }: ScreenProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const navy = config.brand.colors.navy;
 
   const load = useCallback(async () => {
     try {
@@ -49,8 +49,8 @@ export default function Transfers({ api, t, config }: ScreenProps) {
       </header>
 
       {notice && <p role="status" className="text-sm">{notice}</p>}
-      {actionError && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
-      {loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
+      {actionError && <p role="alert" className="text-sm text-danger">{actionError}</p>}
+      {loadError && <p role="alert" className="text-sm text-danger">{loadError}</p>}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">{t("transfers.incoming")}</h2>
@@ -62,24 +62,19 @@ export default function Transfers({ api, t, config }: ScreenProps) {
             {x.message && <p className="text-sm italic opacity-80">{x.message}</p>}
             {x.owner_decision === "pending" ? (
               <div className="flex gap-2">
-                <button
+                <Button
                   type="button"
-                  className={primaryButtonClass}
-                  style={{ background: navy }}
                   disabled={pendingId === x.id}
                   onClick={() => void respond(x, true)}
                 >
                   {t("transfers.accept")}
-                </button>
-                <button
-                  type="button"
-                  className={`${primaryButtonClass} border`}
-                  style={{ color: config.brand.colors.burgundy, borderColor: config.brand.colors.burgundy, background: "transparent" }}
+                </Button>
+                <Button variant="secondary" className="text-danger"
                   disabled={pendingId === x.id}
                   onClick={() => void respond(x, false)}
                 >
                   {t("transfers.decline")}
-                </button>
+                </Button>
               </div>
             ) : (
               <span className="text-sm">{t(`transfers.status.${x.status}`)}</span>

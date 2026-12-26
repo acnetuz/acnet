@@ -1,6 +1,7 @@
 import type {
   ApiErrorBody,
   CustomDomain,
+  Forwarding,
   LangCode,
   Me,
   Mailbox,
@@ -54,6 +55,11 @@ export interface ApiClient {
   getDomains(): Promise<CustomDomain[]>;
   addDomain(body: { domain: string; scope: "institution" | "personal" }): Promise<CustomDomain>;
   checkDomain(id: string): Promise<CustomDomain>;
+  getForwarding(): Promise<Forwarding | null>;
+  setForwarding(email: string): Promise<Forwarding>;
+  verifyForwarding(code: string): Promise<Forwarding>;
+  resendForwarding(): Promise<Forwarding>;
+  deleteForwarding(): Promise<void>;
 }
 
 export function createApiClient({ baseUrl, getInitData, fetch: fetchImpl = fetch }: ApiClientOptions): ApiClient {
@@ -112,6 +118,12 @@ export function createApiClient({ baseUrl, getInitData, fetch: fetchImpl = fetch
     addDomain: (body: { domain: string; scope: "institution" | "personal" }) =>
       request<CustomDomain>("POST", "/domains", { body }),
     checkDomain: (id: string) => request<CustomDomain>("POST", `/domains/${enc(id)}/check`),
+
+    getForwarding: () => request<Forwarding | null>("GET", "/forwarding"),
+    setForwarding: (email: string) => request<Forwarding>("PUT", "/forwarding", { body: { email } }),
+    verifyForwarding: (code: string) => request<Forwarding>("POST", "/forwarding/verify", { body: { code } }),
+    resendForwarding: () => request<Forwarding>("POST", "/forwarding/resend"),
+    deleteForwarding: () => request<void>("DELETE", "/forwarding"),
   };
 }
 

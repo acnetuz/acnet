@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Mailbox } from "@/api/types";
-import { cardClass, errorMessage, headingClass, inputClass, primaryButtonClass, type ScreenProps } from "./common";
+import { cardClass, errorMessage, headingClass, inputClass, type ScreenProps } from "./common";
+import { Button } from "@/components/kit/tactile-button";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MB = 1024 * 1024;
@@ -19,7 +20,6 @@ export default function Compose({ api, t, config }: ScreenProps) {
   const [busy, setBusy] = useState(false);
 
   const active = mailboxes?.filter((m) => m.status === "active") ?? [];
-  const navy = config.brand.colors.navy;
   const maxFiles = config.limits.outbound_max_files;
   const maxBytes = config.limits.outbound_max_bytes;
 
@@ -84,7 +84,7 @@ export default function Compose({ api, t, config }: ScreenProps) {
         <p className="text-sm opacity-70">{t("compose.description")}</p>
       </header>
 
-      {loadError && <p role="alert" className="text-sm text-red-700">{loadError}</p>}
+      {loadError && <p role="alert" className="text-sm text-danger">{loadError}</p>}
 
       {mailboxes && active.length === 0 ? (
         <p className="text-sm opacity-70">{t("compose.noMailbox")}</p>
@@ -123,8 +123,7 @@ export default function Compose({ api, t, config }: ScreenProps) {
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">{t("compose.files")}</span>
             <label
-              className="inline-flex h-9 w-fit cursor-pointer items-center rounded-full border px-4 text-sm"
-              style={{ borderColor: config.brand.colors.gold }}
+              className="inline-flex min-h-10 w-fit cursor-pointer items-center rounded-lg border border-border bg-background px-4 text-sm font-medium focus-within:ring-2 focus-within:ring-ring"
             >
               {t("compose.addFiles")}
               <input
@@ -155,13 +154,13 @@ export default function Compose({ api, t, config }: ScreenProps) {
             </ul>
           </div>
 
-          {fieldError && <p role="alert" className="text-sm text-red-700">{fieldError}</p>}
-          {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}
+          {fieldError && <p role="alert" className="text-sm text-danger">{fieldError}</p>}
+          {submitError && <p role="alert" className="text-sm text-danger">{submitError}</p>}
           {notice && <p role="status" className="text-sm">{notice}</p>}
 
-          <button type="submit" className={primaryButtonClass} style={{ background: navy }} disabled={busy || !mailboxId}>
+          <Button type="submit" disabled={busy || !mailboxId}>
             {busy ? t("compose.uploading") : t("compose.submit")}
-          </button>
+          </Button>
         </form>
       )}
     </section>

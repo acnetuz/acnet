@@ -1,6 +1,7 @@
 import botconfig from "../../../config/botconfig.json";
 import type {
   CustomDomain,
+  Forwarding,
   LangCode,
   Mailbox,
   Me,
@@ -19,6 +20,7 @@ export type MockState = {
   transfers: Transfer[];
   outbound: Outbound[];
   domains: CustomDomain[];
+  forwarding: Forwarding | null;
 };
 
 /** Public config built from config/botconfig.json, the same subset the API serves. */
@@ -67,6 +69,7 @@ export function initialState(config: PublicConfig, scenario: MockScenario, now =
       transfers: [],
       outbound: [],
       domains: [],
+      forwarding: null,
     };
   }
 
@@ -165,5 +168,5 @@ export function initialState(config: PublicConfig, scenario: MockScenario, now =
     },
   ];
 
-  return { me, mailboxes, transfers, outbound, domains };
+  return { me, mailboxes, transfers, outbound, domains, forwarding: null };
 }

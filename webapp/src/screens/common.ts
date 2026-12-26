@@ -20,22 +20,19 @@ export function errorMessage(t: Translator, error: unknown): string {
       404: "errors.not_found",
       409: "errors.conflict",
       422: "errors.validation",
+      429: "errors.rate_limited",
     };
+    if (error.code === "transfer_pending" || error.code === "reserved_local_part") return t(`errors.${error.code}`);
     return t(key[error.status] ?? "errors.generic");
   }
   if (error instanceof TypeError) return t("errors.network");
   return t("errors.generic");
 }
 
-/** Shared card surface: Telegram theme colors with a parchment-friendly fallback. */
-export const cardClass =
-  "rounded-2xl border border-black/5 bg-[var(--tg-theme-secondary-bg-color,#ffffff)] p-4 text-[var(--tg-theme-text-color,#1F2A44)] shadow-sm";
-
-/** Primary action button, accented with the brand navy from botconfig. */
-export const primaryButtonClass =
-  "inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-medium text-white disabled:opacity-50";
+/** Flat card surface on theme tokens. */
+export const cardClass = "rounded-xl border border-border bg-card p-4 text-foreground";
 
 export const inputClass =
-  "w-full rounded-xl border border-black/10 bg-transparent px-3 py-2 text-sm text-[var(--tg-theme-text-color,#1F2A44)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--tg-theme-button-color,#14213D)]";
+  "min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground outline-none focus-visible:border-brand-text focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-danger";
 
-export const headingClass = "font-serif text-2xl font-semibold text-[var(--tg-theme-text-color,#1F2A44)]";
+export const headingClass = "text-2xl font-semibold tracking-tight";

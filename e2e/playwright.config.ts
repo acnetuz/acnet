@@ -40,7 +40,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "cd ../webapp && VITE_MOCK=1 bunx vite --port 5174 --strictPort",
+      command: "cd ../webapp && VITE_MOCK=1 bunx vite --port 5174 --strictPort --bypass-lock",
       url: WEBAPP_URL,
       reuseExistingServer: !CI,
       timeout: 120_000,

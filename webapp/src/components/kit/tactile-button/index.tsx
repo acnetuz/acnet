@@ -6,23 +6,19 @@ export type ButtonVariant = "brand" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg" | "icon" | "icon-sm";
 
 const base =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap outline-none transition-[transform,box-shadow,background-color] duration-fast ease-out focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 active:translate-y-px motion-reduce:transition-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium outline-none transition-colors duration-fast focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 const variants: Record<ButtonVariant, string> = {
-  // Raised pill: vertical gradient, inner top highlight, darker bottom edge.
-  brand:
-    "bg-linear-to-b from-[color-mix(in_oklab,var(--brand)_82%,white)] to-brand text-brand-foreground shadow-[inset_0_1px_0_0_color-mix(in_oklab,var(--brand-foreground)_35%,transparent),0_3px_0_0_color-mix(in_oklab,var(--brand)_62%,black)] active:shadow-[inset_0_1px_0_0_color-mix(in_oklab,var(--brand-foreground)_35%,transparent),0_1px_0_0_color-mix(in_oklab,var(--brand)_62%,black)]",
-  secondary:
-    "border bg-background text-muted-foreground shadow-[0_3px_4px_-2px_color-mix(in_oklab,var(--foreground)_25%,transparent)] hover:text-foreground active:shadow-[0_1px_2px_-1px_color-mix(in_oklab,var(--foreground)_25%,transparent)]",
-  ghost: "text-muted-foreground hover:bg-muted hover:text-foreground active:translate-y-0",
-  danger:
-    "bg-linear-to-b from-[color-mix(in_oklab,var(--danger)_82%,white)] to-danger text-danger-foreground shadow-[inset_0_1px_0_0_color-mix(in_oklab,var(--danger-foreground)_35%,transparent),0_3px_0_0_color-mix(in_oklab,var(--danger)_62%,black)] active:shadow-[inset_0_1px_0_0_color-mix(in_oklab,var(--danger-foreground)_35%,transparent),0_1px_0_0_color-mix(in_oklab,var(--danger)_62%,black)]",
+  brand: "bg-brand text-brand-foreground hover:opacity-90",
+  secondary: "border border-border bg-background text-foreground hover:bg-muted",
+  ghost: "text-muted-foreground hover:bg-muted",
+  danger: "bg-danger text-danger-foreground hover:opacity-90",
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3",
-  md: "h-9 px-4",
-  lg: "h-10 px-5",
+  sm: "min-h-8 px-3",
+  md: "min-h-10 px-4 py-2",
+  lg: "min-h-11 px-5 py-2",
   icon: "size-9",
   "icon-sm": "size-8",
 };

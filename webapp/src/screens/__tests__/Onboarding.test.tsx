@@ -39,12 +39,14 @@ describe("Onboarding screen", () => {
     const onMeChange = vi.fn();
     renderScreen(api, onMeChange);
 
-    fireEvent.change(await screen.findByLabelText(t("onboarding.provider")), { target: { value: "kundalik" } });
-    fireEvent.change(screen.getByLabelText(t("onboarding.login")), { target: { value: "aziz.k" } });
+    fireEvent.click(await screen.findByRole("radio", { name: /^kundalik/i }));
+    fireEvent.change(screen.getByLabelText(t("onboarding.login.kundalik")), { target: { value: "aziz.k" } });
     fireEvent.change(screen.getByLabelText(t("onboarding.password")), { target: { value: "secret" } });
     fireEvent.click(screen.getByRole("button", { name: t("onboarding.submit") }));
 
-    await waitFor(() => expect(onMeChange).toHaveBeenCalledWith(verified));
+    expect(await screen.findByText("Aziz Karimov")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t("onboarding.verified.continue") }));
+    expect(onMeChange).toHaveBeenCalledWith(verified);
     expect(api.verify).toHaveBeenCalledWith({ provider: "kundalik", login: "aziz.k", password: "secret" });
   });
 
@@ -52,12 +54,26 @@ describe("Onboarding screen", () => {
     const api = providersApi();
     renderScreen(api);
 
-    fireEvent.change(await screen.findByLabelText(t("onboarding.provider")), { target: { value: "hemis" } });
-    fireEvent.change(screen.getByLabelText(t("onboarding.login")), { target: { value: "s1" } });
+    fireEvent.click(await screen.findByRole("radio", { name: /^hemis/i }));
+    fireEvent.change(screen.getByLabelText(t("onboarding.login.hemis")), { target: { value: "s1" } });
     fireEvent.change(screen.getByLabelText(t("onboarding.password")), { target: { value: "p" } });
     fireEvent.click(screen.getByRole("button", { name: t("onboarding.submit") }));
 
     expect(await screen.findByLabelText(t("onboarding.hemisUniversity"))).toBeTruthy();
+    expect(api.verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects a university code that is not a host label", async () => {
+    const api = providersApi();
+    renderScreen(api);
+
+    fireEvent.click(await screen.findByRole("radio", { name: /^HEMIS/ }));
+    fireEvent.change(screen.getByLabelText(t("onboarding.login.hemis")), { target: { value: "s1" } });
+    fireEvent.change(screen.getByLabelText(t("onboarding.password")), { target: { value: "p" } });
+    fireEvent.change(screen.getByLabelText(t("onboarding.hemisUniversity")), { target: { value: "evil.com/x" } });
+    fireEvent.click(screen.getByRole("button", { name: t("onboarding.submit") }));
+
+    expect(await screen.findByText(t("onboarding.hemisInvalid"))).toBeTruthy();
     expect(api.verify).not.toHaveBeenCalled();
   });
 
@@ -66,7 +82,7 @@ describe("Onboarding screen", () => {
     api.verify.mockRejectedValue(new ApiError(422, "invalid_credentials", "bad"));
     renderScreen(api);
 
-    fireEvent.change(await screen.findByLabelText(t("onboarding.login")), { target: { value: "x" } });
+    fireEvent.change(await screen.findByLabelText(t("onboarding.login.emis")), { target: { value: "x" } });
     fireEvent.change(screen.getByLabelText(t("onboarding.password")), { target: { value: "y" } });
     fireEvent.click(screen.getByRole("button", { name: t("onboarding.submit") }));
 
@@ -75,7 +91,7 @@ describe("Onboarding screen", () => {
 
   it("links the accepted documents to the legal routes", async () => {
     renderScreen(providersApi());
-    await screen.findByLabelText(t("onboarding.provider"));
+    await screen.findByRole("radio", { name: /^EMIS/ });
 
     expect(screen.getByRole("link", { name: t("legal.tos") }).getAttribute("href")).toBe("#/legal/tos");
     expect(screen.getByRole("link", { name: t("legal.privacy") }).getAttribute("href")).toBe("#/legal/privacy");

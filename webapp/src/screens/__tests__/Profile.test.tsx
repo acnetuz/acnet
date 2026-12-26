@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/api/client";
 import type { Me } from "@/api/types";
 import Profile from "../Profile";
 import { config, makeApi, t, type MockApi } from "./fixtures";
@@ -63,5 +64,29 @@ describe("Profile screen", () => {
     expect(screen.getByRole("link", { name: t("institution.title") }).getAttribute("href")).toBe("#/institution");
     expect(screen.getByRole("link", { name: t("nav.outbound") }).getAttribute("href")).toBe("#/outbox");
     expect(screen.getByRole("link", { name: t("nav.domains") }).getAttribute("href")).toBe("#/domains");
+  });
+});
+
+describe("Profile forwarding", () => {
+  it("adds an address and confirms it with the emailed code", async () => {
+    const api = makeApi();
+    api.setForwarding.mockResolvedValue({ email: "a@example.com", status: "pending" });
+    api.verifyForwarding.mockRejectedValueOnce(new ApiError(422, "invalid_code", "bad"));
+    api.verifyForwarding.mockResolvedValue({ email: "a@example.com", status: "verified" });
+    renderScreen(api);
+
+    fireEvent.change(await screen.findByLabelText(t("forwarding.email")), { target: { value: "a@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: t("forwarding.send") }));
+    const code = await screen.findByLabelText(t("forwarding.code"));
+    expect((screen.getByRole("button", { name: t("forwarding.resendIn", { seconds: 60 }) }) as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(code, { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: t("forwarding.confirm") }));
+    expect(await screen.findByText(t("forwarding.errors.invalid_code"))).toBeTruthy();
+
+    fireEvent.change(code, { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: t("forwarding.confirm") }));
+    expect(await screen.findByText(t("forwarding.status.verified"))).toBeTruthy();
+    expect(api.verifyForwarding).toHaveBeenLastCalledWith("123456");
   });
 });

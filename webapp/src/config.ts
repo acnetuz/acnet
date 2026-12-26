@@ -44,12 +44,11 @@ function assertPublicConfig(value: unknown): asserts value is PublicConfig {
   if (!valid) throw new ConfigError("invalid config shape");
 }
 
-/** Publishes brand colors, fonts and the document title from config, so no brand value lives in CSS. */
+/** Publishes brand colors, body font and the document title from config, so no brand value lives in CSS. */
 export function applyBrand(config: PublicConfig, root: HTMLElement = document.documentElement): void {
   for (const [name, value] of Object.entries(config.brand.colors)) {
     root.style.setProperty(`--c-${name}`, value);
   }
-  root.style.setProperty("--font-heading", `"${config.brand.fonts.heading}", serif`);
   root.style.setProperty("--font-body", `"${config.brand.fonts.body}", sans-serif`);
   document.title = config.brand.name;
 }

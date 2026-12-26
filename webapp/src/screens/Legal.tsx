@@ -45,7 +45,7 @@ export function parseMarkdown(source: string): Block[] {
 
 function renderBlock(block: Block, index: number): ReactNode {
   if (block.kind === "heading") {
-    const className = block.level === 1 ? "font-serif text-2xl font-semibold" : "font-serif text-lg font-semibold mt-2";
+    const className = block.level === 1 ? "text-2xl font-semibold" : "text-lg font-semibold mt-2";
     if (block.level === 1) return <h1 key={index} className={className}>{block.text}</h1>;
     if (block.level === 2) return <h2 key={index} className={className}>{block.text}</h2>;
     return <h3 key={index} className={className}>{block.text}</h3>;

@@ -4,7 +4,7 @@ export default function Institution({ t, config, me }: ScreenProps) {
   const inst = me.institution;
 
   return (
-    <section className="flex flex-col gap-5 px-5 pb-10 pt-6">
+    <section className="flex flex-col gap-4 px-4 pb-10 pt-6">
       <h1 className={headingClass}>{t("institution.title")}</h1>
 
       {inst ? (

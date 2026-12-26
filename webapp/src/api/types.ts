@@ -70,6 +70,9 @@ export type CustomDomain = {
   records: { type: string; name: string; value: string }[];
 };
 
+/** Personal address that incoming letters are also sent to (one per user). */
+export type Forwarding = { email: string; status: "pending" | "verified"; expires_at?: string };
+
 export type ProviderInfo = { id: ProviderId; title: string };
 
 /** Public subset of botconfig returned by GET /config. */
