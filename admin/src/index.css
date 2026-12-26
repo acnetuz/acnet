@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+/* Brand colours (--c-*) are injected from config/botconfig.json by vite.config.ts. */
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--c-primary);
+  --color-brand-dark: var(--c-primary_dark);
+  --color-brand-foreground: var(--c-bg);
+  --color-background: var(--c-bg);
+  --color-foreground: var(--c-ink);
+  --color-muted: var(--c-surface);
+  --color-muted-foreground: var(--c-muted);
+  --color-accent: var(--c-accent);
+  --color-accent-foreground: var(--c-primary_dark);
+  --color-border: color-mix(in oklab, var(--c-ink) 12%, var(--c-bg));
+  --color-input: color-mix(in oklab, var(--c-ink) 22%, var(--c-bg));
+  --color-ring: var(--c-primary);
+  --color-primary: var(--c-primary);
+  --color-primary-foreground: var(--c-bg);
+  --color-destructive: var(--c-danger);
+  --color-danger: var(--c-danger);
+  --color-danger-foreground: var(--c-bg);
+  --color-danger-muted: color-mix(in oklab, var(--c-danger) 8%, var(--c-bg));
+  --color-success: #067647;
+  --color-success-muted: #e7f6ee;
+  --color-info: var(--c-primary);
+  --color-info-muted: var(--c-accent);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
