@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 from acnet.domain.errors import NotFound
 from acnet.domain.user import User
 from acnet.interfaces.bot.commands import locale_for, start_keyboard_url, legal_url
-from tests.bot.conftest import make_container
 
 
 async def _store_user(container, telegram_id: int, locale: str) -> None:
@@ -38,8 +37,3 @@ def test_web_app_url_is_taken_from_brand_config(container):
 def test_legal_url_uses_site_and_locale(container):
     url = legal_url(container, "privacy", "kk")
     assert url == f"{container.config.brand.site_url}/kk/privacy"
-
-
-def test_make_container_helper_wires_admins():
-    container = make_container()
-    assert 900 in container.admin_ids

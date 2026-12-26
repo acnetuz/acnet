@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "Муассисаи нав: {institution_name} ({provider}). ID: {institution_id}. Доменро муайян кунед.",
   "admin.mailbox_request": "Дархости почта ({kind}): {address}, аз ҷониби {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "Почтаи баромадаи {sender_name} <{sender_address}>\nБа: {to}\nМавзӯъ: {subject}\nИловаҳо: {files_count}\nID-и файлҳо: {file_ids}",
+  "admin.outbound_request": "Почтаи баромадаи {sender_name} <{sender_address}>\nБа: {to}\nМавзӯъ: {subject}\nИловаҳо: {files_count}\nID-и файлҳо: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "Боркунии мактуб аз ҷониби {user} бекор шуд; файлҳои аллакай фиристодашуда: {count}. Онҳоро нодида гиред.",
   "admin.domain_request": "Дархости домен ({scope}): {domain}, аз ҷониби {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} хоҳиш мекунад, ки суроғаи {address}-ро ба ӯ супоред.\n{message}",
@@ -67,5 +67,15 @@
   "inbound.message": "Аз: {sender}\nБа: {to}\nМавзӯъ: {subject}\n\n{text}",
   "inbound.no_subject": "(бе мавзӯъ)",
   "inbound.empty_body": "(паёми холӣ)",
-  "inbound.truncated": "… мактуб кӯтоҳ карда шуд, {limit} аломати аввал нишон дода мешавад."
+  "inbound.truncated": "… мактуб кӯтоҳ карда шуд, {limit} аломати аввал нишон дода мешавад.",
+  "admin.recipient_added": "Акнун огоҳиномаҳои администратори {brand} ба шумо низ меоянд: дархостҳоро дар ҳамин ҷо тасдиқ ё рад кардан мумкин аст.",
+  "admin.login_link": "Воридшавӣ ба сомонаи администратор. Пайванд як бор кор мекунад ва {minutes} дақиқа эътибор дорад:\n{link}",
+  "user.mailbox_assigned": "Администратор суроғаи {address}-ро ба шумо вобаста кард.",
+  "user.mailbox_moved_away": "Администратор суроғаи {address}-ро ба ҳисоби дигар гузаронд.",
+  "forwarding.code_subject": "{code} — рамзи тасдиқи {brand}",
+  "forwarding.code_body": "Рамзи тасдиқи шумо: {code}\n\nБарои гирифтани нусхаи мактубҳо ба ин суроға рамзро дар барномаи {brand} ворид кунед. Рамз {minutes} дақиқа эътибор дорад.\n\nАгар шумо инро дархост накарда бошед, ба ин мактуб аҳамият надиҳед.",
+  "admin.outbound_body": "Матни пурраи мактуб ба {to}",
+  "forwarding.unverified_sender": "Диққат: тасдиқ кардан нашуд, ки ин мактубро воқеан {sender} фиристодааст.",
+  "forwarding.dropped": "Мактуби «{subject}» аз {sender}-ро ба {email} равон кардан нашуд. Онро дар ҳамин чат хонда метавонед.",
+  "inbound.attachments_skipped": "Замимаҳои нарасида ({count}): {names}"
 }

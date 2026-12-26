@@ -6,7 +6,7 @@ import secrets
 
 from acnet.application.context import Deps, Notify, new_id, require_admin, require_verified
 from acnet.domain.custom_domain import CustomDomain, CustomDomainStatus, DomainScope, normalize_domain
-from acnet.domain.errors import Conflict, Forbidden, NotFound
+from acnet.domain.errors import AlreadyDecided, Conflict, Forbidden, NotFound
 
 
 class AddCustomDomain:
@@ -48,8 +48,9 @@ class CheckCustomDomain:
             return record
         result = await self._d.dns.check(record.domain, token=record.token)
         record = record.dns_checked(passed=result.mx_ok and result.txt_ok)
-        await self._d.custom_domains.save(record)
         if record.status is CustomDomainStatus.PENDING_ADMIN:
+            if not await self._d.custom_domains.replace_if(record, status=CustomDomainStatus.PENDING_DNS):
+                return await self._d.custom_domains.get(domain_id) or record  # a parallel check got here first
             await self._notify.admins(
                 "admin.domain_request",
                 buttons=[[("btn.approve", f"dom:approve:{record.id}"), ("btn.deny", f"dom:deny:{record.id}")]],
@@ -67,12 +68,13 @@ class DecideCustomDomain:
         self._notify = Notify(deps)
 
     async def __call__(self, admin_telegram_id: int, domain_id: str, approve: bool) -> CustomDomain:
-        require_admin(self._d, admin_telegram_id)
+        await require_admin(self._d, admin_telegram_id)
         record = await self._d.custom_domains.get(domain_id)
         if record is None:
             raise NotFound("domain not found")
         record = record.admin_decide(approve)
-        await self._d.custom_domains.save(record)
+        if not await self._d.custom_domains.replace_if(record, status=CustomDomainStatus.PENDING_ADMIN):
+            raise AlreadyDecided("domain already decided")
         owner = await self._d.users.get_by_id(record.owner_id)
         if owner is not None:
             key = "user.domain_active" if approve else "user.domain_rejected"

@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     smtp_listen_port: int = 25
     smtp_listen_host: str = "0.0.0.0"
     smtp_hostname: str = "mx.acnet.uz"
+    admin_cookie_secure: bool = True
+    admin_origin: str = ""
     emis_gateway_url: str = ""
     kundalik_base_url: str = ""
     hemis_base_url_template: str = ""
@@ -44,6 +46,7 @@ class Brand(BaseModel):
     root_domain: str
     site_url: str
     app_url: str
+    admin_url: str
     mx_host: str
     bot_username: str
     support_email: str

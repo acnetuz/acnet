@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "Jańa mekeme: {institution_name} ({provider}). ID: {institution_id}. Domenin belgileń.",
   "admin.mailbox_request": "Pochta soraw ({kind}): {address}, sorawshı: {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "{sender_name} <{sender_address}> tárepinen shıǵatuǵın xat\nKimge: {to}\nTema: {subject}\nQosımshalar: {files_count}\nFayl ID leri: {file_ids}",
+  "admin.outbound_request": "{sender_name} <{sender_address}> tárepinen shıǵatuǵın xat\nKimge: {to}\nTema: {subject}\nQosımshalar: {files_count}\nFayl ID leri: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "{user} tárepinen xat júklewi biykarlandı; áldeqashan jiberilgen fayllar: {count}. Olardı itibarǵa almań.",
   "admin.domain_request": "Domen soraw ({scope}): {domain}, sorawshı: {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} {address} mánzilin ózine ótkeriwdi soraydı.\n{message}",
@@ -15,7 +15,7 @@
   "user.mailbox_pending_domain": "{address} mekeme domeni tayar bolǵanda aktivlesedi.",
   "user.mailbox_denied": "{address} ushın sorawıńız qabıl etilmedi.",
   "user.outbound_sent": "{to} mánzilge xatıńız jiberildi: {subject}",
-  "user.outbound_failed": "{to} mánzilge xatty jiberip bolmadı: {subject}",
+  "user.outbound_failed": "{to} mánzilge xattı jiberip bolmadı: {subject}",
   "user.outbound_denied": "{to} mánzilge xatıńız ({subject}) tastıyıqlanbadı.",
   "user.domain_active": "{domain} domeni aktiv.",
   "user.domain_rejected": "{domain} domeni qabıl etilmedi.",
@@ -67,5 +67,15 @@
   "inbound.message": "Kimnen: {sender}\nKimge: {to}\nTema: {subject}\n\n{text}",
   "inbound.no_subject": "(temasız)",
   "inbound.empty_body": "(bos xat)",
-  "inbound.truncated": "… xat qısqartıldı, dáslepki {limit} belgi kórsetilip atır."
+  "inbound.truncated": "… xat qısqartıldı, dáslepki {limit} belgi kórsetilip atır.",
+  "admin.recipient_added": "Endi {brand} administrator xabarlamaları sizge de keledi: sorawlardı usı jerde tastıyıqlaw yamasa biykarlaw múmkin.",
+  "admin.login_link": "Administrator saytına kiriw. Silteme bir ret isleydi hám {minutes} minut dawamında jaramlı:\n{link}",
+  "user.mailbox_assigned": "Administrator {address} mánzilin sizge biriktirdi.",
+  "user.mailbox_moved_away": "Administrator {address} mánzilin basqa akkauntqa ótkerdi.",
+  "forwarding.code_subject": "{code} — {brand} tastıyıqlaw kodı",
+  "forwarding.code_body": "Tastıyıqlaw kodıńız: {code}\n\nXatlarıńızdıń kóshirmesin usı mánzilge alıw ushın kodtı {brand} qosımshasına kiritiń. Kod {minutes} minut dawamında jaramlı.\n\nEger bunı siz soramaǵan bolsańız, xatqa itibar bermeń.",
+  "admin.outbound_body": "{to} mánziline xattıń tolıq teksti",
+  "forwarding.unverified_sender": "Dıqqat: bul xattı haqıyqattan da {sender} jibergenin tastıyıqlaw múmkin bolmadı.",
+  "forwarding.dropped": "{sender} jibergen “{subject}” xatın {email} mánziline ótkeriw múmkin bolmadı. Onı usı chatta oqıy alasız.",
+  "inbound.attachments_skipped": "Jetkerilmegen qosımshalar ({count}): {names}"
 }

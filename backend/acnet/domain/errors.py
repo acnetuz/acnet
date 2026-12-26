@@ -16,12 +16,24 @@ class ValidationFailed(DomainError):
     code = "validation_failed"
 
 
+class Unauthorized(DomainError):
+    code = "unauthorized"
+
+
 class NotFound(DomainError):
     code = "not_found"
 
 
 class Conflict(DomainError):
     code = "conflict"
+
+
+class DuplicateRecord(Conflict):
+    """A unique constraint of the store rejected the write (lost a race for the same value)."""
+
+
+class RateLimited(DomainError):
+    code = "rate_limited"
 
 
 class Forbidden(DomainError):

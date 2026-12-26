@@ -58,3 +58,50 @@ async def test_smtp_listener_binds_to_configured_host(monkeypatch):
         assert bound == {"host": "127.0.0.1", "port": 2525, "started": True}
 
     assert bound["stopped"] is True
+
+
+async def test_production_shutdown_closes_mongo_and_provider_clients(monkeypatch, tmp_path):
+    closed: list[str] = []
+
+    class FakeMongo:
+        def __init__(self, url):
+            pass
+
+        def __getitem__(self, name):
+            return None
+
+        async def close(self) -> None:
+            closed.append("mongo")
+
+    class FakeStore(MemoryStore):
+        def __init__(self, db=None) -> None:
+            super().__init__()
+
+        async def ensure_indexes(self) -> None:
+            pass
+
+    class Provider:
+        id = "emis"
+
+        async def aclose(self) -> None:
+            closed.append("provider")
+
+    async def configure(*args) -> None:
+        pass
+
+    key = tmp_path / "dkim.pem"
+    key.write_bytes(b"key")
+    monkeypatch.setenv("MONGO_URL", "mongodb://unused")
+    monkeypatch.setenv("DKIM_PRIVATE_KEY_PATH", str(key))
+    monkeypatch.setenv("CONFIG_PATH", str(ROOT / "config" / "botconfig.json"))
+    monkeypatch.setenv("BOT_TOKEN", BOT_TOKEN)
+    monkeypatch.setenv("SMTP_ENABLED", "0")
+    monkeypatch.setattr(app_module, "AsyncMongoClient", FakeMongo)
+    monkeypatch.setattr(app_module, "MongoStore", FakeStore)
+    monkeypatch.setattr(app_module, "build_providers", lambda *args: {"emis": Provider()})
+    monkeypatch.setattr(app_module, "configure_bot", configure)
+
+    app = app_module.create_app()
+    async with app_module._production(app):
+        assert closed == []
+    assert closed == ["provider", "mongo"]

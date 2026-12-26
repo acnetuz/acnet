@@ -60,6 +60,11 @@ class Transfer:
             return replace(self, admin_decision=AdminDecision.DENIED, status=TransferStatus.DENIED)
         return replace(self, admin_decision=AdminDecision.APPROVED)
 
+    def cancel(self) -> Transfer:
+        """The mailbox moved some other way, so an open transfer of it can no longer complete."""
+        self._ensure_open()
+        return replace(self, status=TransferStatus.DENIED)
+
     @property
     def ready_to_complete(self) -> bool:
         return (

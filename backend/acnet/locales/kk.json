@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "Жаңа мекеме: {institution_name} ({provider}). ID: {institution_id}. Доменін белгілеңіз.",
   "admin.mailbox_request": "Поштаға сұраным ({kind}): {address}, сұраушы: {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "{sender_name} <{sender_address}> жіберген хат\nКімге: {to}\nТақырыбы: {subject}\nТіркемелер: {files_count}\nФайл ID-лері: {file_ids}",
+  "admin.outbound_request": "{sender_name} <{sender_address}> жіберген хат\nКімге: {to}\nТақырыбы: {subject}\nТіркемелер: {files_count}\nФайл ID-лері: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "{user} жіберген хатты жүктеу тоқтатылды; бұрын жіберілген файлдар: {count}. Оларды елемеңіз.",
   "admin.domain_request": "Домен сұранысы ({scope}): {domain}, сұраушы: {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} {address} мекенжайын өзіне беруді сұрайды.\n{message}",
@@ -67,5 +67,15 @@
   "inbound.message": "Кімнен: {sender}\nКімге: {to}\nТақырыбы: {subject}\n\n{text}",
   "inbound.no_subject": "(тақырыпсыз)",
   "inbound.empty_body": "(бос хат)",
-  "inbound.truncated": "… хат қысқартылды, алғашқы {limit} таңба көрсетіліп тұр."
+  "inbound.truncated": "… хат қысқартылды, алғашқы {limit} таңба көрсетіліп тұр.",
+  "admin.recipient_added": "Енді {brand} әкімші хабарламалары сізге де келеді: сұраныстарды осы жерде растауға немесе қабылдамауға болады.",
+  "admin.login_link": "Әкімші сайтына кіру. Сілтеме бір рет қана жұмыс істейді және {minutes} минут жарамды:\n{link}",
+  "user.mailbox_assigned": "Әкімші {address} мекенжайын сізге бекітті.",
+  "user.mailbox_moved_away": "Әкімші {address} мекенжайын басқа аккаунтқа ауыстырды.",
+  "forwarding.code_subject": "{code} — {brand} растау коды",
+  "forwarding.code_body": "Растау кодыңыз: {code}\n\nХаттарыңыздың көшірмесін осы мекенжайға алу үшін кодты {brand} қолданбасына енгізіңіз. Код {minutes} минут жарамды.\n\nЕгер мұны сіз сұрамаған болсаңыз, бұл хатты елемеңіз.",
+  "admin.outbound_body": "{to} мекенжайына хаттың толық мәтіні",
+  "forwarding.unverified_sender": "Назар аударыңыз: бұл хатты шынымен {sender} жібергенін растау мүмкін болмады.",
+  "forwarding.dropped": "{sender} жіберген «{subject}» хатын {email} мекенжайына қайта жіберу мүмкін болмады. Оны осы чатта оқи аласыз.",
+  "inbound.attachments_skipped": "Жеткізілмеген тіркемелер ({count}): {names}"
 }

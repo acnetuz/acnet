@@ -83,6 +83,7 @@ async def test_reject_institution_notifies_users(world: World):
     await _verify(world, 1)
     inst = next(iter(world.store.institutions.items.values()))
     await RejectInstitution(world.deps)(ADMIN_ID, inst.id)
+    await world.deps.notices.drain()
     assert world.store.institutions.items[inst.id].status is InstitutionStatus.REJECTED
     assert any(text == "user.institution_rejected" for _, text, _ in world.notifier.sent)
 

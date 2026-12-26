@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from acnet.config import Settings, load_bot_config
+from acnet.infrastructure.background import BackgroundJobs
 from acnet.infrastructure.i18n import JsonTranslator
 from acnet.infrastructure.memory import MemoryStore
 
@@ -34,6 +35,21 @@ class Recorder:
         return self.result
 
 
+class FakeForward(Recorder):
+    """Stands in for ForwardInbound: `enabled` = the user has a verified address."""
+
+    def __init__(self, *, enabled: bool = True, error: Exception | None = None) -> None:
+        super().__init__(result=True, error=error)
+        self.enabled = enabled
+        self.dropped: list[tuple[int, dict]] = []
+
+    async def enabled_for(self, telegram_id: int) -> bool:
+        return self.enabled
+
+    async def report_drop(self, telegram_id: int, **letter) -> None:
+        self.dropped.append((telegram_id, letter))
+
+
 @dataclass
 class FakeNotifier:
     sent: list = field(default_factory=list)
@@ -44,6 +60,10 @@ class FakeNotifier:
 
     async def send_document_bytes(self, chat_id, name, data, caption=None):
         self.documents.append((chat_id, name, data, caption))
+
+
+async def is_admin(telegram_id: int) -> bool:
+    return telegram_id in (ADMIN_ID, ADMIN_2_ID)
 
 
 def make_container(**overrides):
@@ -61,7 +81,9 @@ def make_container(**overrides):
         store=MemoryStore(),
         notifier=FakeNotifier(),
         translator=translator,
-        admin_ids=(ADMIN_ID, ADMIN_2_ID),
+        is_admin=is_admin,
+        background=BackgroundJobs(),
+        forward_inbound=FakeForward(),
         providers=None,
         set_institution_domain=Recorder(),
         reject_institution=Recorder(),

@@ -25,3 +25,7 @@ class FakeResolver:
 
 def mx(exchange: str, preference: int) -> SimpleNamespace:
     return SimpleNamespace(exchange=exchange, preference=preference)
+
+
+def ip(address: str) -> SimpleNamespace:
+    return SimpleNamespace(address=address)

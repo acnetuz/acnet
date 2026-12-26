@@ -5,6 +5,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from acnet.domain.errors import AlreadyDecided, InvalidState
+from acnet.domain.names import local_key
 
 
 class MailboxKind(StrEnum):
@@ -29,6 +30,10 @@ class Mailbox:
     status: MailboxStatus
     created_at: datetime
     domain: str | None = None  # None until the institution gets its domain (pending_domain)
+
+    @property
+    def local_key(self) -> str:
+        return local_key(self.local_part)
 
     @property
     def address(self) -> str | None:
@@ -61,6 +66,3 @@ class Mailbox:
         if self.status is not MailboxStatus.PENDING_DOMAIN:
             raise InvalidState("mailbox is not waiting for domain", code="mailbox_not_pending")
         return replace(self, status=MailboxStatus.ACTIVE, domain=domain)
-
-    def with_owner(self, owner_id: str) -> Mailbox:
-        return replace(self, owner_id=owner_id)

@@ -30,6 +30,9 @@ class HemisRepository:
     def base_for(self, university: str) -> str:
         return self._template.format(university=university).rstrip("/") + "/"
 
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
     async def login(self, base: str, login: str, password: str) -> Reply:
         return await send(self._client, "POST", base + LOGIN_PATH, json_body={"login": login, "password": password})
 
@@ -42,6 +45,9 @@ class HemisIdentityProvider:
 
     def __init__(self, repository: HemisRepository) -> None:
         self._repo = repository
+
+    async def aclose(self) -> None:
+        await self._repo.aclose()
 
     async def verify(self, login: str, password: str, *, extra: dict) -> VerifiedIdentity:
         university = extra.get("hemis_university")

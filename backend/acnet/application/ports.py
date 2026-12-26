@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -32,6 +32,8 @@ class IdentityProvider(Protocol):
     async def verify(self, login: str, password: str, *, extra: dict[str, str] | None = None) -> VerifiedIdentity:
         """Log in, read the profile (getme), return identity. Never persist or log credentials."""
 
+    async def aclose(self) -> None: ...
+
 
 @dataclass(frozen=True, slots=True)
 class OutgoingFile:
@@ -48,6 +50,9 @@ class OutgoingMail:
     subject: str
     body: str
     files: Sequence[OutgoingFile] = field(default_factory=tuple)
+    attachments: Sequence[tuple[str, bytes]] = field(default_factory=tuple)  # (name, bytes) already in memory
+    reply_to: str | None = None
+    headers: Sequence[tuple[str, str]] = field(default_factory=tuple)
 
 
 class MailSender(Protocol):
@@ -91,8 +96,27 @@ class Button:
     url: str | None = None
 
 
+class NotifyRejected(Exception):
+    """Telegram refused for good (bot blocked, chat gone, content not accepted): retrying cannot help."""
+
+
+class Background(Protocol):
+    def submit(
+        self, label: str, job: Callable[[], Awaitable[object]], *, key: str = "", size: int = 0
+    ) -> bool:
+        """Runs the job later. Jobs of one key run one at a time. False when the queue is full."""
+
+
+class SenderAuthenticator(Protocol):
+    async def __call__(self, raw: bytes, sender: str) -> bool:
+        """True when `raw` has a valid DKIM signature aligned with the domain of `sender`."""
+
+
 class Notifier(Protocol):
-    """Telegram side effects used by use cases. Text is already localized by the caller."""
+    """Telegram side effects used by use cases. Text is already localized by the caller.
+
+    Permanent refusals raise NotifyRejected; any other exception is worth retrying.
+    """
 
     async def send(self, chat_id: int, text: str, buttons: Sequence[Sequence[Button]] = ()) -> None: ...
 

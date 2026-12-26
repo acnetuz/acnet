@@ -6,6 +6,7 @@ import pytest
 
 from acnet.application.context import Deps
 from acnet.application.ports import Button, DnsCheck, MailDeliveryError, RelayedFile, VerifiedIdentity
+from acnet.infrastructure.background import BackgroundJobs
 from acnet.infrastructure.memory import MemoryStore
 
 ADMIN_ID = 900
@@ -18,8 +19,12 @@ class FakeNotifier:
     sent: list = field(default_factory=list)
     relayed: list = field(default_factory=list)
     by_id: list = field(default_factory=list)
+    documents: list = field(default_factory=list)
+    blocked: set = field(default_factory=set)
 
     async def send(self, chat_id: int, text: str, buttons=()) -> None:
+        if chat_id in self.blocked:
+            raise RuntimeError("bot was blocked by the user")
         self.sent.append((chat_id, text, buttons))
 
     async def send_document_by_id(self, chat_id: int, file_id: str, caption=None) -> None:
@@ -30,7 +35,7 @@ class FakeNotifier:
         return RelayedFile(name=file.name, size=file.size, file_id=f"fid-{file.name}")
 
     async def send_document_bytes(self, chat_id, name, data, caption=None) -> None:
-        pass
+        self.documents.append((chat_id, name, data))
 
     async def file_url(self, file_id: str) -> str:
         return f"https://files/{file_id}"
@@ -93,19 +98,33 @@ class World:
             transfers=self.store.transfers,
             outbound=self.store.outbound,
             custom_domains=self.store.custom_domains,
+            forwarding=self.store.forwarding,
+            admin_recipients=self.store.admin_recipients,
+            admin_tokens=self.store.admin_tokens,
+            admin_sessions=self.store.admin_sessions,
             notifier=self.notifier,
             translate=translate,
             identity_providers={"emis": self.provider},
             dns=self.dns,
             mail=self.mail,
+            sender_verified=self._sender_verified,
+            notices=BackgroundJobs(),
+            source_host=lambda provider, external_id: None,
             admin_ids=admin_ids,
             reserved_slugs=frozenset({"admin", "www"}),
             root_domain=ROOT,
+            brand_name="acnet.uz",
+            brand_short_name="acnet",
+            admin_url="https://admin.acnet.uz",
+            secret=b"test-secret",
             mx_host="mx.acnet.uz",
             languages=frozenset({"uz", "ru", "en", "kaa", "tg", "kk", "ky"}),
             default_locale="uz",
             limits=Limits(custom_mailboxes_per_user=2, outbound_max_files=2, outbound_max_bytes=100),
         )
+
+    async def _sender_verified(self, raw: bytes, sender: str) -> bool:
+        return raw == b"signed"
 
 
 @pytest.fixture

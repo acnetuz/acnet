@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from acnet.domain.errors import ValidationFailed
 
 SLUG_RE = re.compile(r"^[a-z0-9-]{2,40}$")
+HEMIS_UNIVERSITY_RE = re.compile(r"[a-z0-9-]{1,40}")
 LOCAL_PART_RE = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,62}[a-z0-9])?$")
 
 _CYR_TO_LAT: dict[str, str] = {
@@ -55,12 +56,40 @@ def normalize_local_part(raw: str) -> str:
     return value
 
 
+# Addresses that senders and certificate authorities treat as belonging to whoever runs the domain.
+RESERVED_LOCAL_KEYS = frozenset(
+    {
+        "admin", "administrator", "postmaster", "hostmaster", "webmaster", "abuse", "security", "root",
+        "noreply", "no-reply", "support",
+    }
+)
+MAX_NAME_LEN = 64
+
+
+def tidy(raw: str, limit: int) -> str:
+    """One line of at most `limit` characters: line breaks could forge lines of a notification."""
+    return " ".join(raw.split())[:limit]
+
+
+def local_key(local_part: str) -> str:
+    """Gmail-style identity of a local part: everything from the first `+` and all dots are ignored."""
+    return local_part.split("+", 1)[0].replace(".", "").lower()
+
+
 def validate_slug(raw: str, reserved: frozenset[str] | set[str]) -> str:
     value = raw.strip().lower()
     if not SLUG_RE.match(value):
         raise ValidationFailed("invalid slug", code="invalid_slug")
     if value in reserved:
         raise ValidationFailed("reserved slug", code="reserved_slug")
+    return value
+
+
+def validate_hemis_university(raw: str) -> str:
+    """The value becomes part of the HEMIS host name, so nothing but a DNS label may pass (SSRF)."""
+    value = raw.strip().lower()
+    if not HEMIS_UNIVERSITY_RE.fullmatch(value):
+        raise ValidationFailed("invalid hemis university", code="invalid_hemis_university")
     return value
 
 
@@ -72,3 +101,10 @@ class Name:
     def __post_init__(self) -> None:
         if not self.first.strip() or not self.last.strip():
             raise ValidationFailed("name requires first and last", code="invalid_name")
+
+    @classmethod
+    def requested(cls, first: str, last: str) -> Name:
+        """A name typed by a user; too long is an error, not silently cut."""
+        if max(len(first), len(last)) > MAX_NAME_LEN:
+            raise ValidationFailed("name too long", code="invalid_name")
+        return cls(first=tidy(first, MAX_NAME_LEN), last=tidy(last, MAX_NAME_LEN))

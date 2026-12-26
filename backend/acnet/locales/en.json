@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "New institution: {institution_name} ({provider}). ID: {institution_id}. Set its domain.",
   "admin.mailbox_request": "Mailbox request ({kind}): {address} from {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "Outgoing mail from {sender_name} <{sender_address}>\nTo: {to}\nSubject: {subject}\nAttachments: {files_count}\nFile IDs: {file_ids}",
+  "admin.outbound_request": "Outgoing mail from {sender_name} <{sender_address}>\nTo: {to}\nSubject: {subject}\nAttachments: {files_count}\nFile IDs: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "Upload of a letter from {user} was aborted; {count} file(s) already relayed. Ignore those files.",
   "admin.domain_request": "Domain request ({scope}): {domain} from {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} asks to take over {address}.\n{message}",
@@ -67,5 +67,15 @@
   "inbound.message": "From: {sender}\nTo: {to}\nSubject: {subject}\n\n{text}",
   "inbound.no_subject": "(no subject)",
   "inbound.empty_body": "(empty message)",
-  "inbound.truncated": "… message truncated, showing the first {limit} characters."
+  "inbound.truncated": "… message truncated, showing the first {limit} characters.",
+  "admin.recipient_added": "You will now receive administrator notifications from {brand} and can approve or deny requests right here.",
+  "admin.login_link": "Sign in to the admin website. The link works once and expires in {minutes} minutes:\n{link}",
+  "user.mailbox_assigned": "An administrator assigned the address {address} to you.",
+  "user.mailbox_moved_away": "An administrator moved the address {address} to another account.",
+  "forwarding.code_subject": "{code} is your {brand} confirmation code",
+  "forwarding.code_body": "Your confirmation code is {code}\n\nEnter it in the {brand} app to receive copies of your letters at this address. The code is valid for {minutes} minutes.\n\nIf you did not request this, ignore this letter.",
+  "admin.outbound_body": "Full text of the letter to {to}",
+  "forwarding.unverified_sender": "Attention: we could not verify that this letter was really sent by {sender}.",
+  "forwarding.dropped": "The letter “{subject}” from {sender} could not be forwarded to {email}. You can read it here in the chat.",
+  "inbound.attachments_skipped": "Attachments not delivered ({count}): {names}"
 }

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -34,7 +35,7 @@ class ProviderSettings:
 def build_providers(settings: ProviderSettings, config: Mapping) -> dict[str, IdentityProvider]:
     """Return the providers whose ``config["providers"][id]["enabled"]`` is true, keyed by id.
 
-    Each provider owns its own ``httpx.AsyncClient``; close them on shutdown via their repositories.
+    Each provider owns its own ``httpx.AsyncClient``; ``close_providers`` closes them on shutdown.
     """
     enabled = {
         key: bool(value.get("enabled")) for key, value in config.get("providers", {}).items()
@@ -53,3 +54,19 @@ def build_providers(settings: ProviderSettings, config: Mapping) -> dict[str, Id
             HemisRepository(httpx.AsyncClient(timeout=_TIMEOUT), settings.hemis_base_url_template)
         )
     return providers
+
+
+async def close_providers(providers: Mapping[str, IdentityProvider]) -> None:
+    for provider in providers.values():
+        await provider.aclose()
+
+
+def source_host_finder(hemis_template: str) -> Callable[[str, str], str | None]:
+    """Host that vouched for an institution when it depends on user input, which only HEMIS does."""
+
+    def find(provider: str, external_id: str) -> str | None:
+        if provider != "hemis":
+            return None
+        return urlsplit(hemis_template.format(university=external_id)).hostname
+
+    return find

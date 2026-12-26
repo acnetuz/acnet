@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "Жаңы окуу жайы: {institution_name} ({provider}). ID: {institution_id}. Доменин белгилеңиз.",
   "admin.mailbox_request": "Почтага суроо ({kind}): {address}, суроочу: {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "{sender_name} <{sender_address}> жиберген кат\nКимге: {to}\nТема: {subject}\nТиркемелер: {files_count}\nФайл ID-лери: {file_ids}",
+  "admin.outbound_request": "{sender_name} <{sender_address}> жиберген кат\nКимге: {to}\nТема: {subject}\nТиркемелер: {files_count}\nФайл ID-лери: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "{user} жиберген катты жүктөө токтотулду; мурун жөнөтүлгөн файлдар: {count}. Аларды эске албаңыз.",
   "admin.domain_request": "Домен суроосу ({scope}): {domain}, суроочу: {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} {address} дарегин өзүнө берүүнү сурайт.\n{message}",
@@ -65,7 +65,17 @@
   "decision.domain_set": "Домен коюлду",
   "decision.by": "{decision}: {name}",
   "inbound.message": "Кимден: {sender}\nКимге: {to}\nТема: {subject}\n\n{text}",
-  "inbound.no_subject": "(теmasыз)",
+  "inbound.no_subject": "(темасыз)",
   "inbound.empty_body": "(бош кат)",
-  "inbound.truncated": "… кат кыскартылды, алгачкы {limit} белги көрсөтүлүп жатат."
+  "inbound.truncated": "… кат кыскартылды, алгачкы {limit} белги көрсөтүлүп жатат.",
+  "admin.recipient_added": "Эми {brand} администратор билдирмелери сизге да келет: суроо-талаптарды ушул жерден ырастоого же четке кагууга болот.",
+  "admin.login_link": "Администратор сайтына кирүү. Шилтеме бир жолу гана иштейт жана {minutes} мүнөт жарактуу:\n{link}",
+  "user.mailbox_assigned": "Администратор {address} дарегин сизге бекитти.",
+  "user.mailbox_moved_away": "Администратор {address} дарегин башка аккаунтка өткөрдү.",
+  "forwarding.code_subject": "{code} — {brand} ырастоо коду",
+  "forwarding.code_body": "Ырастоо кодуңуз: {code}\n\nКаттарыңыздын көчүрмөсүн ушул дарекке алуу үчүн кодду {brand} колдонмосуна киргизиңиз. Код {minutes} мүнөт жарактуу.\n\nЭгер муну сиз сурабасаңыз, бул катка көңүл бурбаңыз.",
+  "admin.outbound_body": "{to} дарегине каттын толук тексти",
+  "forwarding.unverified_sender": "Көңүл буруңуз: бул катты чын эле {sender} жөнөткөнүн ырастоо мүмкүн болгон жок.",
+  "forwarding.dropped": "{sender} жөнөткөн «{subject}» катын {email} дарегине кайра жөнөтүү мүмкүн болгон жок. Аны ушул чаттан окуй аласыз.",
+  "inbound.attachments_skipped": "Жеткирилбеген тиркемелер ({count}): {names}"
 }

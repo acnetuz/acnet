@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "Новое учебное заведение: {institution_name} ({provider}). ID: {institution_id}. Укажите домен.",
   "admin.mailbox_request": "Запрос на почту ({kind}): {address}, от {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "Исходящее письмо от {sender_name} <{sender_address}>\nКому: {to}\nТема: {subject}\nВложения: {files_count}\nID файлов: {file_ids}",
+  "admin.outbound_request": "Исходящее письмо от {sender_name} <{sender_address}>\nКому: {to}\nТема: {subject}\nВложения: {files_count}\nID файлов: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "Загрузка письма от {user} прервана; уже переданные файлы: {count}. Игнорируйте их.",
   "admin.domain_request": "Запрос домена ({scope}): {domain}, от {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} просит передать ему адрес {address}.\n{message}",
@@ -67,5 +67,15 @@
   "inbound.message": "От: {sender}\nКому: {to}\nТема: {subject}\n\n{text}",
   "inbound.no_subject": "(без темы)",
   "inbound.empty_body": "(пустое письмо)",
-  "inbound.truncated": "… письмо сокращено, показаны первые {limit} символов."
+  "inbound.truncated": "… письмо сокращено, показаны первые {limit} символов.",
+  "admin.recipient_added": "Теперь вы получаете уведомления администратора {brand} и можете одобрять или отклонять запросы прямо здесь.",
+  "admin.login_link": "Вход на сайт администратора. Ссылка одноразовая и действует {minutes} мин.:\n{link}",
+  "user.mailbox_assigned": "Администратор закрепил за вами адрес {address}.",
+  "user.mailbox_moved_away": "Администратор передал адрес {address} другому аккаунту.",
+  "forwarding.code_subject": "{code} — код подтверждения {brand}",
+  "forwarding.code_body": "Ваш код подтверждения: {code}\n\nВведите его в приложении {brand}, чтобы получать копии писем на этот адрес. Код действует {minutes} мин.\n\nЕсли вы этого не запрашивали, просто проигнорируйте это письмо.",
+  "admin.outbound_body": "Полный текст письма на {to}",
+  "forwarding.unverified_sender": "Внимание: не удалось подтвердить, что это письмо действительно отправил {sender}.",
+  "forwarding.dropped": "Письмо «{subject}» от {sender} не удалось переслать на {email}. Его можно прочитать здесь, в чате.",
+  "inbound.attachments_skipped": "Недоставленные вложения ({count}): {names}"
 }

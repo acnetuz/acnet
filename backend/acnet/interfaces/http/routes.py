@@ -13,15 +13,15 @@ from python_multipart.multipart import parse_options_header
 
 from acnet.container import Container
 from acnet.domain.custom_domain import CustomDomainStatus
-from acnet.domain.errors import NotFound, ValidationFailed
+from acnet.domain.errors import NotFound, Unauthorized, ValidationFailed
 from acnet.domain.mailbox import MailboxKind
 from acnet.domain.names import Name
 from acnet.interfaces.http.auth import Caller, current_caller
-from acnet.interfaces.http.errors import Unauthorized
-from acnet.interfaces.http.schemas import DomainIn, MailboxIn, ProfileIn, RespondIn, VerifyIn
+from acnet.interfaces.http.schemas import DomainIn, ForwardingCodeIn, ForwardingIn, MailboxIn, ProfileIn, RespondIn, VerifyIn
 from acnet.interfaces.http.upload import OutboundUpload
 from acnet.interfaces.http.views import (
     custom_domain_view,
+    forwarding_view,
     mailbox_view,
     me_view,
     outbound_view,
@@ -48,14 +48,12 @@ async def _me(c: Container, caller: Caller) -> dict:
 
 
 async def _names(c: Container, user_ids: set[str]) -> dict[str, str]:
-    names: dict[str, str] = {}
-    for user_id in user_ids:
-        user = await c.store.users.get_by_id(user_id)
-        if user is not None and user.original_name is not None:
-            names[user_id] = f"{user.original_name.first} {user.original_name.last}"
-    return names
-
-
+    users = await c.store.users.get_many(user_ids)
+    return {
+        user_id: f"{user.original_name.first} {user.original_name.last}"
+        for user_id, user in users.items()
+        if user.original_name is not None
+    }
 
 # --- public ---------------------------------------------------------------
 
@@ -121,6 +119,7 @@ async def update_me(body: ProfileIn, c: Ctx, caller: Who) -> dict:
 
 @router.post("/verify")
 async def verify(body: VerifyIn, c: Ctx, caller: Who) -> dict:
+    c.verify_limiter.hit(caller.telegram_id)
     await c.verify_user(
         caller.telegram_id,
         provider=body.provider,
@@ -149,6 +148,7 @@ async def list_mailboxes(c: Ctx, caller: Who) -> list[dict]:
 
 @router.post("/mailboxes")
 async def request_mailbox(body: MailboxIn, c: Ctx, caller: Who) -> dict:
+    c.mailbox_limiter.hit(caller.telegram_id)
     result = await c.request_mailbox(
         caller.telegram_id,
         kind=MailboxKind(body.kind),
@@ -184,6 +184,36 @@ async def respond_transfer(transfer_id: str, body: RespondIn, c: Ctx, caller: Wh
     return transfer_view(transfer, caller.user.id, names)
 
 
+# --- forwarding to a personal address --------------------------------------
+
+
+@router.get("/forwarding")
+async def get_forwarding(c: Ctx, caller: Who) -> dict | None:
+    forwarding = await c.manage_forwarding.get(caller.telegram_id)
+    return forwarding_view(forwarding) if forwarding is not None else None
+
+
+@router.put("/forwarding")
+async def set_forwarding(body: ForwardingIn, c: Ctx, caller: Who) -> dict:
+    return forwarding_view(await c.manage_forwarding.set(caller.telegram_id, body.email))
+
+
+@router.post("/forwarding/verify")
+async def verify_forwarding(body: ForwardingCodeIn, c: Ctx, caller: Who) -> dict:
+    return forwarding_view(await c.manage_forwarding.verify(caller.telegram_id, body.code))
+
+
+@router.post("/forwarding/resend")
+async def resend_forwarding(c: Ctx, caller: Who) -> dict:
+    return forwarding_view(await c.manage_forwarding.resend(caller.telegram_id))
+
+
+@router.delete("/forwarding", status_code=204)
+async def delete_forwarding(c: Ctx, caller: Who) -> Response:
+    await c.manage_forwarding.remove(caller.telegram_id)
+    return Response(status_code=204)
+
+
 # --- outbound -------------------------------------------------------------
 
 
@@ -195,6 +225,7 @@ async def list_outbound(c: Ctx, caller: Who) -> list[dict]:
 @router.post("/outbound")
 async def submit_outbound(request: Request, c: Ctx, caller: Who) -> dict:
     """Multipart body: text fields first, then `files` parts, streamed to the relay without spooling."""
+    c.outbound_limiter.hit(caller.telegram_id)
     limits = c.config.limits
     declared = request.headers.get("content-length")
     if declared is not None and declared.isdigit() and int(declared) > limits.outbound_max_bytes + LEGAL_OVERHEAD_BYTES:
@@ -272,7 +303,8 @@ async def telegram_webhook(request: Request, c: Ctx) -> dict:
 async def tls_ask(domain: str, c: Ctx) -> Response:
     host = domain.strip().lower().rstrip(".")
     brand = c.config.brand
-    if host in {brand.root_domain, f"app.{brand.root_domain}", brand.mx_host}:
+    own = {f"{name}.{brand.root_domain}" for name in ("www", "app", "admin", "status")}
+    if host in own | {brand.root_domain, brand.mx_host}:
         return Response(status_code=200)
     institution = await c.store.institutions.find_by_domain(host)
     if institution is not None and institution.is_active:

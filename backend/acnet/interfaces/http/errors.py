@@ -16,17 +16,16 @@ from acnet.domain.errors import (
     NoAdminConfigured,
     NotFound,
     NotVerified,
+    RateLimited,
+    Unauthorized,
     ValidationFailed,
 )
-
-
-class Unauthorized(DomainError):
-    code = "unauthorized"
 
 
 # Order matters: first isinstance match wins.
 _STATUS_BY_ERROR: tuple[tuple[type[DomainError], int], ...] = (
     (Unauthorized, 401),
+    (RateLimited, 429),
     (NotFound, 404),
     (NotVerified, 403),
     (Forbidden, 403),

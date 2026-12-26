@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Literal
 
-from acnet.application.context import Deps, Notify, new_id, require_admin, require_verified
+from acnet.application.context import (
+    Deps,
+    Notify,
+    display_name,
+    new_id,
+    require_admin,
+    require_owner,
+    require_verified,
+)
 from acnet.domain.custom_domain import CustomDomainStatus, DomainScope
-from acnet.domain.errors import Conflict, Forbidden, InvalidState, NotFound, ValidationFailed
+from acnet.domain.errors import AlreadyDecided, Conflict, DuplicateRecord, Forbidden, InvalidState, NotFound, ValidationFailed
 from acnet.domain.institution import InstitutionStatus
 from acnet.domain.mailbox import Mailbox, MailboxKind, MailboxStatus
-from acnet.domain.names import normalize_local_part, personal_local_part
+from acnet.domain.names import RESERVED_LOCAL_KEYS, local_key, normalize_local_part, personal_local_part
+from acnet.domain.outbound import OutboundStatus
 from acnet.domain.transfer import Transfer
 from acnet.domain.user import User
 
@@ -63,6 +73,9 @@ class RequestMailbox:
             if await self._d.mailboxes.count_custom_by_owner(user.id) >= self._d.limits.custom_mailboxes_per_user:
                 raise Conflict("custom mailbox limit reached", code="custom_limit")
 
+        if local_key(local) in RESERVED_LOCAL_KEYS:
+            raise ValidationFailed("reserved address", code="reserved_local_part")
+
         existing = await self._d.mailboxes.find_open(institution.id, local)
         if existing is not None:
             if existing.owner_id == user.id:
@@ -88,13 +101,14 @@ class RequestMailbox:
             return MailboxRequestResult(mailbox=mailbox)
 
         await self._d.mailboxes.save(mailbox)
-        await self._notify_owner(user, "user.mailbox_pending_admin", address=_addr(mailbox))
+        address = _addr(mailbox, institution.domain)
+        await self._notify_owner(user, "user.mailbox_pending_admin", address=address)
         await self._notify.admins(
             "admin.mailbox_request",
             buttons=[[("btn.approve", f"mbx:approve:{mailbox.id}"), ("btn.deny", f"mbx:deny:{mailbox.id}")]],
-            address=_addr(mailbox),
+            address=address,
             kind=mailbox_kind.value,
-            requester_name=_name(user),
+            requester_name=display_name(user),
             mailbox_id=mailbox.id,
         )
         return MailboxRequestResult(mailbox=mailbox)
@@ -105,6 +119,8 @@ class RequestMailbox:
         owner = await self._d.users.get_by_id(mailbox.owner_id)
         if owner is None:
             raise NotFound("owner not found")
+        if any(t.to_user_id == requester.id for t in await self._d.transfers.list_open_by_mailbox(mailbox.id)):
+            raise Conflict("transfer already requested", code="transfer_pending")
         transfer = Transfer(
             id=new_id(),
             mailbox_id=mailbox.id,
@@ -114,7 +130,10 @@ class RequestMailbox:
             created_at=self._d.now(),
             message=message or None,
         )
-        await self._d.transfers.save(transfer)
+        try:
+            await self._d.transfers.save(transfer)
+        except DuplicateRecord as exc:
+            raise Conflict("transfer already requested", code="transfer_pending") from exc
         text = message or ""
         await self._notify.user(
             owner,
@@ -122,14 +141,14 @@ class RequestMailbox:
             "transfer.to_owner",
             buttons=[[("btn.accept", f"trf:accept:{transfer.id}"), ("btn.decline", f"trf:decline:{transfer.id}")]],
             address=transfer.address,
-            requester_name=_name(requester),
+            requester_name=display_name(requester),
             message=text,
         )
         await self._notify.admins(
             "transfer.to_admin",
             buttons=[[("btn.approve", f"trf:approve:{transfer.id}"), ("btn.deny", f"trf:deny:{transfer.id}")]],
             address=transfer.address,
-            requester_name=_name(requester),
+            requester_name=display_name(requester),
             message=text,
         )
         return transfer
@@ -141,11 +160,13 @@ class RequestMailbox:
 class DeleteMailbox:
     def __init__(self, deps: Deps) -> None:
         self._d = deps
+        self._notify = Notify(deps)
 
     async def __call__(self, telegram_id: int, mailbox_id: str) -> None:
         user = await require_verified(self._d, telegram_id)
         mailbox = await self._owned(user, mailbox_id)
         await self._d.mailboxes.delete(mailbox.id)
+        await _release(self._d, self._notify, mailbox.id)
 
     async def _owned(self, user: User, mailbox_id: str) -> Mailbox:
         mailbox = await self._d.mailboxes.get(mailbox_id)
@@ -170,16 +191,11 @@ class RespondTransfer:
             raise NotFound("transfer not found")
         if transfer.from_user_id != user.id:
             raise Forbidden("not the current owner")
-        transfer = transfer.owner_respond(accept)
+        transfer = await _decide(self._d, transfer, lambda t: t.owner_respond(accept))
         if not accept:
-            await self._d.transfers.save(transfer)
-            await self._notify_requester(transfer, "transfer.denied")
+            await _notify_user_id(self._d, self._notify, transfer.to_user_id, "transfer.denied", address=transfer.address)
             return transfer
-        await self._d.transfers.save(transfer)
         return await _complete_if_ready(self._d, self._notify, transfer)
-
-    async def _notify_requester(self, transfer: Transfer, key: str) -> None:
-        await _notify_user_id(self._d, self._notify, transfer.to_user_id, key, address=transfer.address)
 
 
 class DecideTransfer:
@@ -190,12 +206,11 @@ class DecideTransfer:
         self._notify = Notify(deps)
 
     async def __call__(self, admin_telegram_id: int, transfer_id: str, approve: bool) -> Transfer:
-        require_admin(self._d, admin_telegram_id)
+        await require_admin(self._d, admin_telegram_id)
         transfer = await self._d.transfers.get(transfer_id)
         if transfer is None:
             raise NotFound("transfer not found")
-        transfer = transfer.admin_decide(approve)
-        await self._d.transfers.save(transfer)
+        transfer = await _decide(self._d, transfer, lambda t: t.admin_decide(approve))
         if not approve:
             await _notify_user_id(self._d, self._notify, transfer.to_user_id, "transfer.denied", address=transfer.address)
             return transfer
@@ -208,29 +223,66 @@ class DecideMailbox:
         self._notify = Notify(deps)
 
     async def __call__(self, admin_telegram_id: int, mailbox_id: str, approve: bool) -> Mailbox:
-        require_admin(self._d, admin_telegram_id)
+        await require_admin(self._d, admin_telegram_id)
         mailbox = await self._d.mailboxes.get(mailbox_id)
         if mailbox is None:
             raise NotFound("mailbox not found")
         owner = await self._d.users.get_by_id(mailbox.owner_id)
         if not approve:
             mailbox = mailbox.deny()
-            await self._d.mailboxes.save(mailbox)
+            await self._claim(mailbox)
             await _notify_owner(self._notify, owner, "user.mailbox_denied", address=_addr(mailbox))
             return mailbox
         institution = await self._d.institutions.get(mailbox.institution_id)
         mailbox = mailbox.approve_by_admin(
             institution_domain=institution.domain if institution and institution.is_active else None
         )
-        await self._d.mailboxes.save(mailbox)
+        await self._claim(mailbox)
         key = "user.mailbox_active" if mailbox.is_active else "user.mailbox_pending_domain"
         await _notify_owner(self._notify, owner, key, address=_addr(mailbox))
         return mailbox
+
+    async def _claim(self, decided: Mailbox) -> None:
+        if not await self._d.mailboxes.replace_if(decided, status=MailboxStatus.PENDING_ADMIN):
+            raise AlreadyDecided("mailbox already decided")
+
+
+class ReassignMailbox:
+    """Owner-only: moves an open mailbox to another verified user of the same institution at once."""
+
+    def __init__(self, deps: Deps) -> None:
+        self._d = deps
+        self._notify = Notify(deps)
+
+    async def __call__(self, owner_telegram_id: int, mailbox_id: str, target_telegram_id: int) -> Mailbox:
+        require_owner(self._d, owner_telegram_id)
+        mailbox = await self._d.mailboxes.get(mailbox_id)
+        if mailbox is None:
+            raise NotFound("mailbox not found")
+        if not mailbox.is_open:
+            raise InvalidState("mailbox was denied", code="mailbox_denied")
+        target = await self._d.users.get_by_telegram_id(target_telegram_id)
+        if target is None or not target.verified:
+            raise NotFound("no verified user with this telegram id", code="user_not_found")
+        if target.institution_id != mailbox.institution_id:
+            raise Conflict("user belongs to another institution", code="other_institution")
+        if target.id == mailbox.owner_id:
+            raise Conflict("user already owns this mailbox", code="already_owner")
+        previous_id = mailbox.owner_id
+        if not await self._d.mailboxes.change_owner(mailbox.id, from_owner=previous_id, to_owner=target.id):
+            raise InvalidState("mailbox changed meanwhile", code="mailbox_changed")
+
+        await _release(self._d, self._notify, mailbox.id, new_owner_id=target.id)
+        address = _addr(mailbox)
+        await _notify_user_id(self._d, self._notify, previous_id, "user.mailbox_moved_away", address=address)
+        await _notify_owner(self._notify, target, "user.mailbox_assigned", address=address)
+        return await self._d.mailboxes.get(mailbox.id) or replace(mailbox, owner_id=target.id)
 
 
 class ResolveRecipient:
     """Inbound routing (rule 7).
 
+    Dots and `+tag` in the local part are ignored, as in Gmail.
     `<local>@<institution domain>` reaches an active mailbox on an active institution. An ACTIVE custom
     domain reaches `<local>` of its institution's mailbox (institution scope) or every local part of
     its owner's personal chat (personal scope). Anything else is unrouted (None).
@@ -273,13 +325,8 @@ class ResolveRecipient:
         return Recipient(mailbox=mailbox, owner_telegram_id=owner.telegram_id)
 
 
-def _addr(mailbox: Mailbox) -> str:
-    return mailbox.address or f"{mailbox.local_part}@…"
-
-
-def _name(user: User) -> str:
-    name = user.display_name or user.original_name
-    return f"{name.first} {name.last}" if name else ""
+def _addr(mailbox: Mailbox, institution_domain: str | None = None) -> str:
+    return mailbox.address or f"{mailbox.local_part}@{institution_domain or '…'}"
 
 
 async def _notify_owner(notify: Notify, owner: User | None, key: str, **params: object) -> None:
@@ -293,14 +340,48 @@ async def _notify_user_id(deps: Deps, notify: Notify, user_id: str, key: str, **
         await notify.user(user, user.telegram_id, key, **params)
 
 
+async def _decide(deps: Deps, transfer: Transfer, change: Callable[[Transfer], Transfer]) -> Transfer:
+    """Atomically applies one decision. The owner and an admin may decide at the same moment, so a lost
+    race re-reads and re-applies; `change` raises AlreadyDecided when this very decision was taken."""
+    while True:
+        decided = change(transfer)
+        if await deps.transfers.replace_if(decided, previous=transfer):
+            return decided
+        current = await deps.transfers.get(transfer.id)
+        if current is None:
+            raise NotFound("transfer not found")
+        transfer = current
+
+
 async def _complete_if_ready(deps: Deps, notify: Notify, transfer: Transfer) -> Transfer:
+    # Only the caller whose decision was stored last sees both sides agreed, so this runs once.
     if not transfer.ready_to_complete:
         return transfer
-    mailbox = await deps.mailboxes.get(transfer.mailbox_id)
-    if mailbox is None or mailbox.owner_id != transfer.from_user_id:
+    moved = await deps.mailboxes.change_owner(
+        transfer.mailbox_id, from_owner=transfer.from_user_id, to_owner=transfer.to_user_id
+    )
+    if not moved:
+        await deps.transfers.replace_if(transfer.cancel(), previous=transfer)
+        await _notify_user_id(deps, notify, transfer.to_user_id, "transfer.denied", address=transfer.address)
         raise InvalidState("mailbox changed owner", code="transfer_stale")
-    await deps.mailboxes.save(mailbox.with_owner(transfer.to_user_id))
-    transfer = transfer.complete()
-    await deps.transfers.save(transfer)
+    completed = transfer.complete()
+    await deps.transfers.replace_if(completed, previous=transfer)
     await _notify_user_id(deps, notify, transfer.to_user_id, "transfer.completed", address=transfer.address)
-    return transfer
+    await _release(deps, notify, transfer.mailbox_id, new_owner_id=transfer.to_user_id)
+    return completed
+
+
+async def _release(deps: Deps, notify: Notify, mailbox_id: str, *, new_owner_id: str | None = None) -> None:
+    """The previous owner lost the mailbox: deny their unsent letters and the transfers that name them."""
+    for letter in await deps.outbound.list_pending_by_mailbox(mailbox_id):
+        if await deps.outbound.replace_if(letter.deny(), status=OutboundStatus.PENDING):
+            await _notify_user_id(
+                deps, notify, letter.owner_id, "user.outbound_denied", to=letter.to, subject=letter.subject
+            )
+    for transfer in await deps.transfers.list_open_by_mailbox(mailbox_id):
+        try:
+            await _decide(deps, transfer, Transfer.cancel)
+        except AlreadyDecided:
+            continue
+        if transfer.to_user_id != new_owner_id:
+            await _notify_user_id(deps, notify, transfer.to_user_id, "transfer.denied", address=transfer.address)

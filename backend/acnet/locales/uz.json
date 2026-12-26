@@ -1,7 +1,7 @@
 {
   "admin.new_institution": "Yangi muassasa: {institution_name} ({provider}). ID: {institution_id}. Domenini belgilang.",
   "admin.mailbox_request": "Pochta so‘rovi ({kind}): {address}, so‘rovchi: {requester_name}. ID: {mailbox_id}.",
-  "admin.outbound_request": "{sender_name} <{sender_address}> dan chiquvchi xat\nKimga: {to}\nMavzu: {subject}\nIlovalar: {files_count}\nFayl ID lari: {file_ids}",
+  "admin.outbound_request": "{sender_name} <{sender_address}> dan chiquvchi xat\nKimga: {to}\nMavzu: {subject}\nIlovalar: {files_count}\nFayl ID lari: {file_ids}\n\n{body}",
   "admin.outbound_aborted": "{user} tomonidan xat yuklash bekor qilindi; allaqachon yuborilgan fayllar: {count}. Ularni e'tiborsiz qoldiring.",
   "admin.domain_request": "Domen so‘rovi ({scope}): {domain}, so‘rovchi: {requester_name}. ID: {domain_id}.",
   "transfer.to_owner": "{requester_name} {address} manzilini o‘zlashtirishni so‘raydi.\n{message}",
@@ -67,5 +67,15 @@
   "inbound.message": "Kimdan: {sender}\nKimga: {to}\nMavzu: {subject}\n\n{text}",
   "inbound.no_subject": "(mavzusiz)",
   "inbound.empty_body": "(bo‘sh xat)",
-  "inbound.truncated": "… xat qisqartirildi, dastlabki {limit} belgi ko‘rsatilmoqda."
+  "inbound.truncated": "… xat qisqartirildi, dastlabki {limit} belgi ko‘rsatilmoqda.",
+  "admin.recipient_added": "Endi {brand} administrator bildirishnomalari sizga ham keladi: so‘rovlarni shu yerning o‘zida tasdiqlash yoki rad etish mumkin.",
+  "admin.login_link": "Administrator saytiga kirish. Havola bir marta ishlaydi va {minutes} daqiqa amal qiladi:\n{link}",
+  "user.mailbox_assigned": "Administrator {address} manzilini sizga biriktirdi.",
+  "user.mailbox_moved_away": "Administrator {address} manzilini boshqa akkauntga o‘tkazdi.",
+  "forwarding.code_subject": "{code} — {brand} tasdiqlash kodi",
+  "forwarding.code_body": "Tasdiqlash kodingiz: {code}\n\nXatlaringiz nusxasini shu manzilga olish uchun kodni {brand} ilovasiga kiriting. Kod {minutes} daqiqa amal qiladi.\n\nAgar buni siz so‘ramagan bo‘lsangiz, xatga e’tibor bermang.",
+  "admin.outbound_body": "{to} manziliga xatning to‘liq matni",
+  "forwarding.unverified_sender": "Diqqat: bu xatni haqiqatan ham {sender} yuborganini tasdiqlab bo‘lmadi.",
+  "forwarding.dropped": "{sender} yuborgan “{subject}” xatini {email} manziliga uzatib bo‘lmadi. Uni shu chatda o‘qishingiz mumkin.",
+  "inbound.attachments_skipped": "Yetkazilmagan ilovalar ({count}): {names}"
 }

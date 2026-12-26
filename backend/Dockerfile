@@ -37,5 +37,4 @@ USER acnet
 EXPOSE 8000
 
 # Port 25 (SMTP inbound) is published by compose; the process listens on 8000 for HTTP.
-# The HTTP app module is expected at acnet/interfaces/http/app.py (not yet present).
 CMD ["uvicorn", "acnet.interfaces.http.app:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,4 +1,4 @@
-from acnet.infrastructure.providers.registry import ProviderSettings, build_providers
+from acnet.infrastructure.providers.registry import ProviderSettings, build_providers, close_providers
 
 SETTINGS = ProviderSettings(
     emis_base_url="https://emis.edu.uz/api/v1/",
@@ -48,3 +48,9 @@ def test_provider_settings_from_env_reads_overrides():
     assert settings.emis_base_url == "http://emis-gw.internal/api/v1/"
     assert settings.kundalik_base_url == "https://kd.example"
     assert settings.hemis_base_url_template == "https://{university}.example/rest/v1/"
+
+
+async def test_close_providers_closes_every_http_client():
+    providers = build_providers(SETTINGS, _config(True, True, True))
+    await close_providers(providers)
+    assert all(provider._repo._client.is_closed for provider in providers.values())

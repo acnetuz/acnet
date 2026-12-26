@@ -6,7 +6,7 @@ import asyncio
 import logging
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -23,16 +23,20 @@ from acnet.infrastructure.dns.verifier import DnsVerifierImpl
 from acnet.infrastructure.i18n import JsonTranslator
 from acnet.infrastructure.mail.direct import DirectMxSender
 from acnet.infrastructure.mongo.repos import MongoStore
-from acnet.infrastructure.providers.registry import ProviderSettings, build_providers
+from acnet.infrastructure.providers.registry import ProviderSettings, build_providers, close_providers
 from acnet.infrastructure.telegram.notifier import TelegramNotifier
 from acnet.interfaces.bot import build_dispatcher
 from acnet.interfaces.bot.setup import configure_bot
 from acnet.interfaces.http.errors import install_error_handlers
+from acnet.interfaces.http.admin import router as admin_router
 from acnet.interfaces.http.routes import router
 from acnet.interfaces.bot.inbound import make_deliver
 from acnet.interfaces.smtp.handler import InboundHandler, create_smtp_controller
 
 log = logging.getLogger(__name__)
+
+# httpx logs every request URL at INFO, and Telegram file links contain the bot token.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 LOCALES_DIR = Path(__file__).resolve().parents[2] / "locales"
 BOT_CONFIG_PATH = Path(os.environ.get("CONFIG_PATH", Path(__file__).resolve().parents[4] / "config" / "botconfig.json"))
@@ -85,47 +89,50 @@ async def _production(app: FastAPI) -> AsyncIterator[None]:
     if settings.dkim_private_key_path is None:
         raise RuntimeError("DKIM_PRIVATE_KEY_PATH is required")
 
-    mongo = AsyncMongoClient(settings.mongo_url)
-    store = MongoStore(db=mongo[settings.mongo_db])
-    await store.ensure_indexes()
+    # Resources close in reverse order: SMTP stops first, then pending forwards, then the clients they use.
+    async with AsyncExitStack() as cleanup:
+        mongo = AsyncMongoClient(settings.mongo_url)
+        cleanup.push_async_callback(mongo.close)
+        store = MongoStore(db=mongo[settings.mongo_db])
+        await store.ensure_indexes()
 
-    providers = build_providers(
-        ProviderSettings.from_env(os.environ),
-        {"providers": {key: value.model_dump() for key, value in config.providers.items()}},
-    )
-    http = httpx.AsyncClient(timeout=30.0)
-    mail = DirectMxSender(
-        resolver=dns.asyncresolver.Resolver(),
-        http=http,
-        dkim_selector=settings.dkim_selector,
-        dkim_domain=config.brand.root_domain,
-        dkim_private_key_pem=settings.dkim_private_key_path.read_bytes(),
-        helo_hostname=settings.smtp_hostname,
-        max_bytes=config.limits.outbound_max_bytes,
-    )
-    tg_bot = Bot(settings.bot_token)
-    built = build_container(
-        settings,
-        config,
-        store,
-        TelegramNotifier(tg_bot),
-        JsonTranslator(LOCALES_DIR, default_language=config.default_language),
-        providers,
-        mail,
-        DnsVerifierImpl(config.brand.mx_host),
-    )
-    dispatcher = build_dispatcher(built)
-    await configure_bot(tg_bot, config, settings)
-    app.state.container = built
-    app.state.dispatcher = dispatcher
-    app.state.bot = tg_bot
-    try:
+        providers = build_providers(
+            ProviderSettings.from_env(os.environ),
+            {"providers": {key: value.model_dump() for key, value in config.providers.items()}},
+        )
+        cleanup.push_async_callback(close_providers, providers)
+        http = httpx.AsyncClient(timeout=30.0)
+        cleanup.push_async_callback(http.aclose)
+        mail = DirectMxSender(
+            resolver=dns.asyncresolver.Resolver(),
+            http=http,
+            dkim_selector=settings.dkim_selector,
+            dkim_domain=config.brand.root_domain,
+            dkim_private_key_pem=settings.dkim_private_key_path.read_bytes(),
+            helo_hostname=settings.smtp_hostname,
+            max_bytes=config.limits.outbound_max_bytes,
+        )
+        tg_bot = Bot(settings.bot_token)
+        cleanup.push_async_callback(tg_bot.session.close)
+        built = build_container(
+            settings,
+            config,
+            store,
+            TelegramNotifier(tg_bot),
+            JsonTranslator(LOCALES_DIR, default_language=config.default_language),
+            providers,
+            mail,
+            DnsVerifierImpl(config.brand.mx_host),
+        )
+        cleanup.push_async_callback(built.background.drain)
+        cleanup.push_async_callback(built.deps.notices.drain)
+        dispatcher = build_dispatcher(built)
+        await configure_bot(tg_bot, config, settings)
+        app.state.container = built
+        app.state.dispatcher = dispatcher
+        app.state.bot = tg_bot
         async with _serve_smtp(built):
             yield
-    finally:
-        await tg_bot.session.close()
-        await http.aclose()
-        mongo.close()
 
 
 def create_app(container: Container | None = None, *, dispatcher: Any = None, bot: Any = None) -> FastAPI:
@@ -152,6 +159,7 @@ def create_app(container: Container | None = None, *, dispatcher: Any = None, bo
     )
     install_error_handlers(app)
     app.include_router(router)
+    app.include_router(admin_router)
     return app
 
 

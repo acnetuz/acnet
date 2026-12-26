@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from acnet.domain.custom_domain import CustomDomain, dns_records
+from acnet.domain.forwarding import Forwarding
 from acnet.domain.institution import Institution
 from acnet.domain.mailbox import Mailbox
 from acnet.domain.names import Name
@@ -34,7 +35,7 @@ def me_view(user: User, institution: Institution | None) -> dict:
         "locale": user.locale,
         "verified": user.verified,
         "provider": user.provider,
-        "name": name_view(user.original_name),
+        "original_name": name_view(user.original_name),
         "display_name": name_view(user.display_name),
         "institution": institution_view(institution) if institution is not None else None,
     }
@@ -90,4 +91,12 @@ def custom_domain_view(domain: CustomDomain, mx_host: str) -> dict:
             {"type": record.type, "name": record.name, "value": record.value}
             for record in dns_records(domain.domain, domain.token, mx_host=mx_host)
         ],
+    }
+
+
+def forwarding_view(forwarding: Forwarding) -> dict:
+    return {
+        "email": forwarding.email,
+        "status": str(forwarding.status),
+        "expires_at": forwarding.expires_at.isoformat() if forwarding.expires_at else None,
     }

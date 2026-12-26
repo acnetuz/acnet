@@ -12,8 +12,8 @@ from urllib.parse import parse_qsl
 from fastapi import Header, Request
 
 from acnet.application.context import new_id, utcnow
+from acnet.domain.errors import DuplicateRecord, Unauthorized
 from acnet.domain.user import User
-from acnet.interfaces.http.errors import Unauthorized
 
 MAX_AGE_SECONDS = 86400
 
@@ -69,5 +69,9 @@ async def current_caller(request: Request, authorization: str | None = Header(de
             created_at=utcnow(),
             locale=locale or container.config.default_language,
         )
-        await container.store.users.save(user)
+        try:
+            await container.store.users.save(user)
+        except DuplicateRecord:
+            # The mini app opens with parallel requests; another one registered this user first.
+            user = await container.store.users.get_by_telegram_id(init.telegram_id) or user
     return Caller(telegram_id=init.telegram_id, user=user)

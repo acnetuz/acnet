@@ -34,6 +34,7 @@ class OutboundRequest:
     created_at: datetime
     files: tuple[OutboundFile, ...] = ()
     status: OutboundStatus = OutboundStatus.PENDING
+    sender_name: str | None = None  # as reviewed at submission; None on letters older than this field
 
     def _require_pending(self) -> None:
         if self.status is not OutboundStatus.PENDING:
@@ -45,6 +46,12 @@ class OutboundRequest:
 
     def deny(self) -> OutboundRequest:
         self._require_pending()
+        return replace(self, status=OutboundStatus.DENIED)
+
+    def withdraw(self) -> OutboundRequest:
+        """Approved, but the sender lost the address before the letter left."""
+        if self.status is not OutboundStatus.APPROVED:
+            raise InvalidState("outbound is not approved", code="outbound_not_approved")
         return replace(self, status=OutboundStatus.DENIED)
 
     def mark_sent(self) -> OutboundRequest:

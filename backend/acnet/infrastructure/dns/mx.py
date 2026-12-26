@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ipaddress
 import random
 from itertools import groupby
 from typing import Any, Protocol
 
+import dns.exception
 import dns.resolver
 
 
@@ -36,3 +38,19 @@ async def resolve_mx(resolver: Resolver, domain: str) -> list[str]:
         random.shuffle(same_pref)
         hosts.extend(same_pref)
     return hosts
+
+
+async def public_addresses(resolver: Resolver, host: str) -> list[str]:
+    """Public IPs of a mail host, IPv4 first. Whoever controls the domain also controls its MX records,
+    so private, loopback and other special addresses are never returned."""
+    found: list[str] = []
+    for rdtype in ("A", "AAAA"):
+        try:
+            answer = await resolver.resolve(host, rdtype)
+        except dns.exception.DNSException:
+            continue
+        for rr in answer:
+            address = ipaddress.ip_address(str(rr.address))
+            if address.is_global and not address.is_multicast:
+                found.append(str(address))
+    return found

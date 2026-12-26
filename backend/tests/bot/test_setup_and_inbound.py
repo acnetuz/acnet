@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+import inspect
 from datetime import UTC, datetime
 
+import pytest
+from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.methods import GetMe
 
+from acnet.application.ports import NotifyRejected
 from acnet.domain.user import User
+from acnet.infrastructure.background import BackgroundJobs
 from acnet.interfaces.bot.inbound import format_inbound, make_deliver
 from acnet.interfaces.bot.setup import configure_bot
 from acnet.interfaces.smtp.handler import ParsedInbound
-from tests.bot.conftest import make_container
+from tests.bot.conftest import FakeForward, make_container
 
 
 class FailingError(TelegramAPIError):
@@ -23,7 +28,10 @@ class FakeBot:
         self.fail_on = fail_on or set()
 
     def __getattr__(self, name):
+        signature = inspect.signature(getattr(Bot, name))
+
         async def method(**kwargs):
+            signature.bind(self, **kwargs)  # TypeError for parameters aiogram does not have
             self.calls.append((name, kwargs))
             if name in self.fail_on:
                 raise FailingError(name)
@@ -97,6 +105,74 @@ async def test_inbound_text_and_attachments_are_relayed_in_recipient_locale(cont
         (77, "a.pdf", b"%PDF"),
         (77, "b.txt", b"x"),
     ]
+
+
+async def test_inbound_letter_is_forwarded_in_background_after_telegram(container):
+    parsed = ParsedInbound(sender="s@x.test", to="t", subject="S", text="x", attachments=[("a.txt", b"1")], raw=b"raw")
+    await make_deliver(container)(77, parsed)
+    await container.background.drain()
+    assert container.forward_inbound.calls == [
+        ((77,), {"sender": "s@x.test", "subject": "S", "text": "x", "attachments": [("a.txt", b"1")], "raw": b"raw"})
+    ]
+
+
+async def test_already_forwarded_letter_is_not_forwarded_again(container):
+    parsed = ParsedInbound(sender="s@x.test", to="t", subject="S", text="x", already_forwarded=True)
+    await make_deliver(container)(77, parsed)
+    await container.background.drain()
+    assert len(container.notifier.sent) == 1
+    assert container.forward_inbound.calls == []
+
+
+async def test_telegram_failure_propagates_and_nothing_is_forwarded(container):
+    async def down(chat_id, text, buttons=()):
+        raise FailingError("send")
+
+    container.notifier.send = down
+    with pytest.raises(FailingError):
+        await make_deliver(container)(77, ParsedInbound(sender="s", to="t", subject="S", text="x"))
+    await container.background.drain()
+    assert container.forward_inbound.calls == []
+
+
+async def test_failed_forward_does_not_fail_delivery(container):
+    container.forward_inbound = FakeForward(error=RuntimeError("smtp down"))
+    await make_deliver(container)(77, ParsedInbound(sender="s", to="t", subject="S", text="x"))
+    await container.background.drain()
+    assert len(container.notifier.sent) == 1
+    assert container.forward_inbound.dropped == [(77, {"sender": "s", "subject": "S"})]
+
+
+async def test_full_forward_queue_tells_the_user(container):
+    container.background = BackgroundJobs(max_bytes=3)
+    await make_deliver(container)(77, ParsedInbound(sender="s", to="t", subject="S", text="x", raw=b"1234"))
+    assert container.forward_inbound.calls == []
+    assert container.forward_inbound.dropped == [(77, {"sender": "s", "subject": "S"})]
+
+
+async def test_letters_of_users_without_forwarding_are_not_queued(container):
+    container.forward_inbound = FakeForward(enabled=False)
+    await make_deliver(container)(77, ParsedInbound(sender="s", to="t", subject="S", text="x"))
+    await container.background.drain()
+    assert container.forward_inbound.calls == [] and container.forward_inbound.dropped == []
+
+
+async def test_refused_attachment_is_noted_and_the_rest_arrives(container, translator):
+    send = container.notifier.send_document_bytes
+
+    async def picky(chat_id, name, data, caption=None):
+        if name == "bad.bin":
+            raise NotifyRejected("TelegramBadRequest")
+        await send(chat_id, name, data, caption)
+
+    container.notifier.send_document_bytes = picky
+    parsed = ParsedInbound(
+        sender="s", to="t", subject="S", text="x", attachments=[("bad.bin", b"1"), ("ok.txt", b"2")], skipped=["empty.txt"]
+    )
+    await make_deliver(container)(77, parsed)
+    assert [name for _, name, *_ in container.notifier.documents] == ["ok.txt"]
+    texts = [text for _, text, _ in container.notifier.sent]
+    assert "empty.txt" in texts[0] and "bad.bin" in texts[1]
 
 
 async def test_inbound_unknown_chat_uses_default_language(container):

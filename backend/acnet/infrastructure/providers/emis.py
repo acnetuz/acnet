@@ -25,6 +25,9 @@ class EmisRepository:
         self._client = client
         self._base = base_url.rstrip("/") + "/"
 
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
     async def login(self, login: str, password: str) -> Reply:
         return await send(
             self._client,
@@ -42,6 +45,9 @@ class EmisIdentityProvider:
 
     def __init__(self, repository: EmisRepository) -> None:
         self._repo = repository
+
+    async def aclose(self) -> None:
+        await self._repo.aclose()
 
     async def verify(self, login: str, password: str, *, extra: dict) -> VerifiedIdentity:
         login_reply = await self._repo.login(login, password)
