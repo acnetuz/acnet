@@ -1,6 +1,4 @@
 ---
-import "@fontsource/libertinus-serif/400.css";
-import "@fontsource/libertinus-serif/600.css";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
@@ -22,12 +20,11 @@ const canonical = absolute(localePath(lang, page));
 const ogImage = absolute(brand.og_image);
 const rootVars = [
   ...Object.entries(colors).map(([name, value]) => `--c-${name}:${value};`),
-  `--f-heading:"${brand.fonts.heading}";`,
   `--f-body:"${brand.fonts.body}";`,
 ].join("");
 ---
 <!doctype html>
-<html lang={lang} class="no-js">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -36,7 +33,10 @@ const rootVars = [
     <link rel="canonical" href={canonical} />
     {languages.map((l) => <link rel="alternate" hreflang={l} href={absolute(localePath(l, page))} />)}
     <link rel="alternate" hreflang="x-default" href={absolute(localePath(defaultLang, page))} />
-    <link rel="icon" href={brand.icon} />
+    <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+    <meta name="theme-color" content={colors.bg} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={brand.name} />
     <meta property="og:title" content={title} />
@@ -46,39 +46,13 @@ const rootVars = [
     <meta property="og:locale" content={lang} />
     <meta name="twitter:card" content="summary_large_image" />
     <style is:inline set:html={`:root{${rootVars}}`} />
-    <script is:inline>document.documentElement.classList.replace("no-js", "js");</script>
   </head>
   <body class="font-sans antialiased">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-navy focus:px-3 focus:py-2 focus:text-parchment">{t(lang, "a11y.skip")}</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-white">{t(lang, "a11y.skip")}</a>
     <Header lang={lang} page={page} />
     <main id="main">
       <slot />
     </main>
     <Footer lang={lang} />
-    <script>
-      import { isInViewport } from "../lib/reveal";
-
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const targets = document.querySelectorAll<HTMLElement>("[data-reveal], [data-flow]");
-      const show = (el: HTMLElement) => el.classList.add(el.hasAttribute("data-flow") ? "is-drawn" : "is-visible");
-
-      if (reduce || !("IntersectionObserver" in window)) {
-        targets.forEach(show);
-      } else {
-        const io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              show(entry.target as HTMLElement);
-              io.unobserve(entry.target);
-            }
-          },
-          { threshold: 0.18 },
-        );
-        // Anything already on screen is shown synchronously, before hiding rules can apply.
-        targets.forEach((el) => (isInViewport(el.getBoundingClientRect(), window.innerHeight) ? show(el) : io.observe(el)));
-        document.documentElement.classList.add("reveal-ready");
-      }
-    </script>
   </body>
 </html>

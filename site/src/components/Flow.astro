@@ -6,24 +6,17 @@ interface Props {
 }
 const { id, title, steps } = Astro.props;
 ---
-<section class="flow" data-flow id={id} aria-labelledby={`${id}-title`}>
-  <h3 id={`${id}-title`} class="font-serif text-2xl">{title}</h3>
-  <ol class="mt-6 flex flex-col lg:flex-row lg:items-stretch">
+<section id={id} aria-labelledby={`${id}-title`}>
+  <h3 id={`${id}-title`} class="text-lg">{title}</h3>
+  <ol class="mt-4 flex flex-col lg:flex-row lg:items-stretch">
     {steps.map((step, i) => (
-      <li class="flex flex-col lg:min-w-0 lg:flex-1 lg:flex-row lg:items-center" style={`--i:${i}`}>
-        <div class="flow-step flex min-w-0 flex-1 items-start gap-3 rounded-lg border border-navy/15 bg-white/60 px-4 py-3 shadow-sm">
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-navy font-serif text-parchment">{i + 1}</span>
-          <span class="text-base leading-snug [overflow-wrap:anywhere]">{step}</span>
+      <li class="flex flex-col lg:min-w-0 lg:flex-1 lg:flex-row lg:items-center">
+        <div class="flex min-w-0 flex-1 items-start gap-3 rounded-md border border-line bg-white p-4 lg:self-stretch">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">{i + 1}</span>
+          <span class="leading-snug [overflow-wrap:anywhere]">{step}</span>
         </div>
         {i < steps.length - 1 && (
-          <span class="flow-link" aria-hidden="true">
-            <svg class="flow-v" viewBox="0 0 10 100" preserveAspectRatio="none" focusable="false">
-              <path class="flow-line" d="M5 0 V100" pathLength="1" />
-            </svg>
-            <svg class="flow-h" viewBox="0 0 100 10" preserveAspectRatio="none" focusable="false">
-              <path class="flow-line" d="M0 5 H100" pathLength="1" />
-            </svg>
-          </span>
+          <span class="mx-auto h-5 w-px shrink-0 bg-primary lg:mx-0 lg:h-px lg:w-6" aria-hidden="true" />
         )}
       </li>
     ))}

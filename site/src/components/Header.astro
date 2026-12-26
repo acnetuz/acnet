@@ -17,22 +17,22 @@ const links = [
   { href: localePath(lang, "self-hosting"), label: t(lang, "nav.selfhost") },
 ];
 ---
-<header class="sticky top-0 z-40 border-b border-navy/10 bg-parchment/90 backdrop-blur">
+<header class="sticky top-0 z-40 border-b border-line bg-white">
   <div class="mx-auto flex max-w-6xl items-center gap-4 px-5 py-3">
-    <a href={home} class="flex items-center gap-2 font-serif text-xl font-semibold text-navy">
-      <img src={brand.icon} alt="" width="32" height="32" class="h-8 w-8 rounded" />
-      <span>{brand.name}</span>
+    <a href={home} class="flex min-w-0 items-center gap-2 text-lg font-semibold text-ink">
+      <img src="/brand/icon.svg" alt="" width="72" height="32" class="h-8 w-auto" />
+      <span class="max-[24rem]:sr-only">{brand.name}</span>
     </a>
-    <nav aria-label="Main" class="ml-auto hidden items-center gap-5 text-sm md:flex">
-      {links.map((link) => <a href={link.href} class="text-ink/80 hover:text-navy">{link.label}</a>)}
+    <nav aria-label={t(lang, "a11y.navMain")} class="ml-auto hidden items-center gap-5 text-sm lg:flex">
+      {links.map((link) => <a href={link.href} class="text-ink hover:text-primary">{link.label}</a>)}
     </nav>
     <label class="sr-only" for="lang-switch">{t(lang, "lang.label")}</label>
-    <select id="lang-switch" class="rounded border border-navy/20 bg-transparent px-2 py-1 text-sm text-navy" onchange="location.href = this.value">
+    <select id="lang-switch" class="ml-auto rounded-md border border-control bg-white px-2 py-1.5 text-sm text-ink lg:ml-0" onchange="location.href = this.value">
       {languages.map((l) => (
         <option value={localePath(l, page)} selected={l === lang}>{languageNames[l]}</option>
       ))}
     </select>
-    <a href={botUrl} class="hidden rounded bg-navy px-4 py-2 text-sm font-medium text-parchment hover:bg-ink md:inline-block" rel="noopener">{t(lang, "nav.open")}</a>
-    <MobileMenu client:load links={links} menuLabel={t(lang, "nav.menu")} closeLabel={t(lang, "nav.close")} ctaHref={botUrl} ctaLabel={t(lang, "nav.open")} />
+    <a href={botUrl} class="hidden rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark lg:inline-block" rel="noopener">{t(lang, "nav.open")}</a>
+    <MobileMenu client:load links={links} menuLabel={t(lang, "nav.menu")} closeLabel={t(lang, "nav.close")} navLabel={t(lang, "a11y.navMobile")} ctaHref={botUrl} ctaLabel={t(lang, "nav.open")} />
   </div>
 </header>

@@ -9,11 +9,11 @@ const { lang } = Astro.props;
 const docsUrl = `${githubUrl}/blob/main/docs/selfhost.md`;
 ---
 <section class="mx-auto max-w-3xl px-5 py-16">
-  <h1 class="text-4xl font-semibold">{t(lang, "selfhost.title")}</h1>
-  <p class="mt-4 text-lg text-ink/80">{t(lang, "selfhost.body", { brand: brand.name })}</p>
-  <p class="mt-4 rounded-lg border-l-4 border-burgundy bg-white/60 p-4 text-ink/85">{t(lang, "selfhost.sso")}</p>
+  <h1 class="text-4xl break-words">{t(lang, "selfhost.title")}</h1>
+  <p class="mt-4 text-lg text-muted">{t(lang, "selfhost.body", { brand: brand.name })}</p>
+  <p class="mt-4 rounded-lg border-l-4 border-primary bg-surface p-4">{t(lang, "selfhost.sso")}</p>
   <div class="mt-8 flex flex-wrap gap-3">
-    <a href={docsUrl} rel="noopener" class="rounded bg-navy px-5 py-3 font-medium text-parchment hover:bg-ink">{t(lang, "selfhost.docs")}</a>
-    <a href={githubUrl} rel="noopener" class="rounded border border-navy/25 px-5 py-3 font-medium text-navy hover:border-navy">{t(lang, "selfhost.github")}</a>
+    <a href={docsUrl} rel="noopener" class="rounded-md bg-primary px-5 py-3 font-medium text-white hover:bg-primary-dark">{t(lang, "selfhost.docs")}</a>
+    <a href={githubUrl} rel="noopener" class="rounded-md border border-line px-5 py-3 font-medium text-primary hover:border-primary">{t(lang, "selfhost.github")}</a>
   </div>
 </section>

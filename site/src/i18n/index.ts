@@ -21,6 +21,8 @@ export const brandVars: Record<string, string> = {
   bot: `@${botconfig.brand.bot_username}`,
   support: botconfig.brand.support_email,
   domain: botconfig.brand.root_domain,
+  mx: botconfig.brand.mx_host,
+  noreply: `no-reply@${botconfig.brand.root_domain}`,
 };
 
 export function t(lang: Lang, key: string, vars: Record<string, string> = {}): string {
@@ -42,7 +44,7 @@ export function isLang(value: string): value is Lang {
 
 /** Endonyms for the language switcher. */
 export const languageNames: Record<Lang, string> = {
-  uz: "O'zbekcha",
+  uz: "O‘zbekcha",
   ru: "Русский",
   en: "English",
   kaa: "Qaraqalpaqsha",

@@ -1,213 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: var(--c-navy);
+  --color-primary: var(--c-primary);
+  --color-primary-dark: var(--c-primary_dark);
+  --color-accent: var(--c-accent);
+  --color-surface: var(--c-surface);
   --color-ink: var(--c-ink);
-  --color-parchment: var(--c-parchment);
-  --color-gold: var(--c-gold);
-  --color-burgundy: var(--c-burgundy);
   --color-muted: var(--c-muted);
-  --font-serif: var(--f-heading), Georgia, "Times New Roman", serif;
+  --color-line: color-mix(in srgb, var(--c-primary) 18%, var(--c-bg));
+  --color-control: color-mix(in srgb, var(--c-primary) 60%, var(--c-bg));
   --font-sans: var(--f-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {
   html { scroll-padding-top: 5rem; -webkit-font-smoothing: antialiased; }
-  body { background: var(--c-parchment); color: var(--c-ink); }
-  h1, h2, h3 { font-family: var(--font-serif); color: var(--c-navy); }
-  :focus-visible { outline: 2px solid var(--c-gold); outline-offset: 3px; }
-}
-
-/*
- * Reveal rules. Content is visible by default; it is hidden only after the page
- * script has marked the document `reveal-ready` and the element is still below the fold.
- * Without JS, or when the observer fires late, nothing is left as an empty box.
- */
-.reveal-ready [data-reveal]:not(.is-visible) {
-  opacity: 0;
-  transform: translateY(14px);
-}
-[data-reveal] {
-  transition: opacity 0.6s ease, transform 0.6s ease;
-  transition-delay: var(--d, 0ms);
-}
-[data-reveal].is-visible { opacity: 1; transform: none; }
-
-/* Flowcharts: steps appear in sequence, connectors draw between them once the chart is in view. */
-.flow-link {
-  position: relative;
-  display: block;
-  flex-shrink: 0;
-  align-self: center;
-  width: 0.75rem;
-  height: 2.25rem;
-}
-.flow-link svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.flow-h { display: none; }
-.flow-link::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -2px;
-  transform: translateX(-50%);
-  border-style: solid;
-  border-width: 9px 6px 0 6px;
-  border-color: var(--c-gold) transparent transparent transparent;
-}
-.flow-line {
-  fill: none;
-  stroke: var(--c-gold);
-  stroke-width: 2;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.flow.is-drawn .flow-step {
-  animation: flow-step-in 0.5s ease both;
-  animation-delay: calc(var(--i) * 0.5s);
-}
-.flow.is-drawn .flow-line {
-  animation: flow-draw 0.5s ease both;
-  animation-delay: calc(var(--i) * 0.5s + 0.25s);
-}
-.flow.is-drawn .flow-link::after {
-  animation: flow-head-in 0.2s ease both;
-  animation-delay: calc(var(--i) * 0.5s + 0.7s);
-}
-@keyframes flow-step-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes flow-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-@keyframes flow-head-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@media (min-width: 64rem) {
-  .flow-link { width: 2.5rem; height: 0.75rem; }
-  .flow-v { display: none; }
-  .flow-h { display: block; }
-  .flow-link::after {
-    left: auto;
-    right: -2px;
-    bottom: auto;
-    top: 50%;
-    transform: translateY(-50%);
-    border-width: 6px 0 6px 9px;
-    border-color: transparent transparent transparent var(--c-gold);
-  }
-}
-
-/* Letter-flight hero illustration: pure CSS loop, final frame is the static state. */
-.letter-flight {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  margin: 0;
-}
-@media (min-width: 48rem) {
-  .letter-flight { aspect-ratio: 5 / 4; }
-}
-.lf-trail {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.lf-trail path {
-  fill: none;
-  stroke: var(--c-gold);
-  stroke-width: 1.5;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  animation: lf-trail 7s ease-in-out infinite;
-}
-.lf-envelope {
-  position: absolute;
-  left: 3%;
-  top: 6%;
-  width: 58%;
-  height: 40%;
-  overflow: hidden;
-  border-radius: 0.5rem;
-  background: var(--c-navy);
-  box-shadow: 0 10px 24px -12px rgb(20 33 61 / 0.6);
-  animation: lf-envelope 7s ease-in-out infinite;
-}
-.lf-flap {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.lf-flap path {
-  fill: none;
-  stroke: var(--c-gold);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-}
-.lf-seal {
-  position: absolute;
-  right: 6%;
-  bottom: 8%;
-  width: 22%;
-  height: auto;
-  border-radius: 9999px;
-  border: 1px solid var(--c-gold);
-}
-.lf-address {
-  position: absolute;
-  left: 8%;
-  bottom: 10%;
-  right: 34%;
-  font-size: clamp(0.6rem, 2.6vw, 0.75rem);
-  line-height: 1.25;
-  color: var(--c-parchment);
-  overflow-wrap: anywhere;
-}
-.lf-bubble {
-  position: absolute;
-  left: 36%;
-  right: 0;
-  top: 52%;
-  bottom: 2%;
-  overflow: hidden;
-  padding: 0.6rem 0.7rem;
-  border-radius: 1rem 1rem 1rem 0.25rem;
-  background: #fff;
-  border: 1px solid rgb(20 33 61 / 0.1);
-  box-shadow: 0 12px 28px -16px rgb(20 33 61 / 0.5);
-  animation: lf-bubble 7s ease-in-out infinite;
-}
-@keyframes lf-trail {
-  0% { stroke-dashoffset: 1; opacity: 1; }
-  40% { stroke-dashoffset: 0; opacity: 1; }
-  88% { stroke-dashoffset: 0; opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 0; }
-}
-@keyframes lf-envelope {
-  0% { opacity: 0; left: 3%; top: 6%; }
-  8% { opacity: 1; left: 3%; top: 6%; }
-  40% { opacity: 1; left: 36%; top: 40%; }
-  48%, 100% { opacity: 0; left: 36%; top: 40%; }
-}
-@keyframes lf-bubble {
-  0%, 44% { opacity: 0; transform: translateY(8px) scale(0.96); }
-  52%, 88% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: none; }
+  body { background: var(--c-bg); color: var(--c-ink); }
+  h1, h2, h3 { color: var(--c-ink); font-weight: 600; letter-spacing: -0.015em; }
+  :focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 }
 
 .faq-item summary { list-style: none; }
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item[open] .faq-chevron { transform: rotate(180deg); }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; scroll-behavior: auto !important; }
-  .flow-step, .flow-line, .flow-link::after, .lf-trail path, .lf-envelope, .lf-bubble { animation: none !important; }
-}
+.prose-legal h1 { display: none; }
+.prose-legal h2 { margin: 2rem 0 0.75rem; font-size: 1.25rem; }
+.prose-legal h3 { margin: 1.5rem 0 0.5rem; }
+.prose-legal p, .prose-legal ul, .prose-legal ol { margin: 0.75rem 0; }
+.prose-legal ul { list-style: disc; padding-left: 1.25rem; }
+.prose-legal ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-legal a { color: var(--c-primary); text-decoration: underline; }
+.prose-legal { overflow-wrap: anywhere; }

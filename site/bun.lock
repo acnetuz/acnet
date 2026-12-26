@@ -7,7 +7,6 @@
       "dependencies": {
         "@astrojs/react": "7.1.10",
         "@fontsource/inter": "5.3.1",
-        "@fontsource/libertinus-serif": "5.3.1",
         "@tailwindcss/vite": "4.3.5",
         "astro": "7.5.0",
         "marked": "18.4.1",
@@ -132,7 +131,6 @@
 
     "@fontsource/inter": ["@fontsource/inter@5.3.1", "", {}, "sha512-RaUCOltVCcHt10SO6RK5+93r+TfQkvgqZNetztdxEfEwb/+nLNGrDryDKg3giaDv5w5b9jL3WGFh4PIBUHhRHw=="],
 
-    "@fontsource/libertinus-serif": ["@fontsource/libertinus-serif@5.3.1", "", {}, "sha512-IPdPyPoEzgh1BXA67TQDar4/3R5eooJTvN0Ao4TjEkjDCesu5CFZ/ifmDm7BlC/3lyICUSVnZ6GAqcuy7OmHYQ=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
