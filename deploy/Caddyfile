@@ -50,7 +50,7 @@ www.acnet.uz {
 
 acnet.uz {
 	encode zstd gzip
-	reverse_proxy site:80
+	reverse_proxy frontend:8080
 }
 
 # Telegram Mini App and its API.
@@ -68,7 +68,7 @@ app.acnet.uz {
 		import api
 
 		handle {
-			reverse_proxy webapp:8080
+			reverse_proxy frontend:8081
 		}
 	}
 }
@@ -97,7 +97,7 @@ admin.acnet.uz {
 		import api
 
 		handle {
-			reverse_proxy admin:8080
+			reverse_proxy frontend:8082
 		}
 	}
 }
@@ -154,5 +154,5 @@ https:// {
 		on_demand
 	}
 	encode zstd gzip
-	reverse_proxy site:80
+	reverse_proxy frontend:8080
 }

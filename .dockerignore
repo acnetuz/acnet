@@ -10,3 +10,5 @@ temp-*
 brand/renders
 misc
 deploy/secrets
+**/.DS_Store
+e2e
