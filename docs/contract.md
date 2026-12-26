@@ -21,7 +21,7 @@ is relayed to the owner's Telegram chat by the bot; outbound letters go through 
 | `brand/` | HTML sources for icon, banner, og image, bot photo, rendered with headless Chromium; renders copied to `site/public/brand`, `webapp/public/brand`, `backend/assets`, `misc/images` |
 | `config/botconfig.json` | **all** brand strings, bot username, domains, colors, icon paths, enabled providers, limits. Nothing brand-specific is hardcoded. |
 | `legal/{tos,privacy}.<lang>.md` | ToS / Privacy, editable files, served by API and site |
-| `deploy/` | `compose.yaml` (mongo, backend, webapp, site, caddy), `Caddyfile` |
+| `deploy/` | `compose.yaml` (mongo, backend, frontend, uptime-kuma, caddy), `Caddyfile` |
 
 ## Languages
 Codes everywhere: `uz` (Latin), `ru`, `en`, `kaa` (Karakalpak), `tg` (Tajik), `kk` (Kazakh), `ky` (Kyrgyz). Default `uz`.
@@ -190,7 +190,7 @@ Ownership is re-checked on each request. Token exchange is rate limited.
 `status` filters take the domain enum values; omitted = all, newest first. `limit` defaults 50, max 200.
 
 ### Deploy
-`admin/` = Vite + React + TS + Tailwind SPA, image `ghcr.io/aliakseych/acnet-admin`, nginx on 8080, service `admin`;
+`admin/` = Vite + React + TS + Tailwind SPA, served by nginx on 8082 in the `frontend` service, image `ghcr.io/acnetuz/acnet-frontend` (site 8080, mini app 8081; `frontend/`);
 it calls same-origin `/api/v1/admin/*` (Caddy `admin.acnet.uz` proxies `/api/*` to the backend). Service `uptime-kuma`
 behind `status.acnet.uz`: public status page only, everything else behind Caddy basic auth. Backend port 8000 is not
 published; `/api/v1/internal/*` is not reachable through Caddy; backend env `SMTP_ENABLED=1` in compose.

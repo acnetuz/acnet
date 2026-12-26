@@ -4,7 +4,7 @@
 
 # acnet.uz
 
-[![CI](https://github.com/aliakseych/acnet/actions/workflows/ci.yml/badge.svg)](https://github.com/aliakseych/acnet/actions/workflows/ci.yml)
+[![CI](https://github.com/acnetuz/acnet/actions/workflows/ci.yml/badge.svg)](https://github.com/acnetuz/acnet/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-14213D.svg)](LICENSE)
 
 Free institutional email for schools, lyceums, technical schools, colleges and universities in Uzbekistan.
@@ -52,6 +52,7 @@ flowchart LR
 | `brand/` | HTML sources for icon, banner, og image and bot photo, rendered with headless Chromium |
 | `config/botconfig.json` | All brand strings, bot username, domains, colors, providers and limits |
 | `legal/` | Terms of Service and Privacy Policy, `tos.<lang>.md`, `privacy.<lang>.md` |
+| `frontend/` | Dockerfile and nginx config: one image serving `site/`, `webapp/` and `admin/` |
 | `deploy/` | `compose.yaml` and `Caddyfile` for self-hosting |
 | `docs/` | Contract, self-hosting, custom domains, providers, administration |
 
@@ -60,7 +61,7 @@ flowchart LR
 Requirements: Docker with Compose, a domain with DNS you control, and a Telegram bot token.
 
 ```bash
-git clone https://github.com/aliakseych/acnet.git
+git clone https://github.com/acnetuz/acnet.git
 cd acnet/deploy
 cp .env.example .env   # fill in BOT_TOKEN, WEBHOOK_SECRET, ADMIN_IDS, KUMA_BASIC_AUTH_HASH, DOMAIN values
 docker compose up -d

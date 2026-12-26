@@ -4,6 +4,15 @@ This guide is for an organization that runs its own instance of acnet.uz, for ex
 
 Everything brand-specific lives in `config/botconfig.json`. Change it before you build the images.
 
+CI publishes two images, `ghcr.io/acnetuz/acnet-backend` and `ghcr.io/acnetuz/acnet-frontend` (public site on port 8080, mini app on 8081, admin website on 8082). They contain the brand from this repository. For your own brand or domain, build both from the repository root and tag them with the names used in `deploy/compose.yaml`:
+
+```bash
+docker build -f backend/Dockerfile -t ghcr.io/acnetuz/acnet-backend:latest .
+docker build -f frontend/Dockerfile -t ghcr.io/acnetuz/acnet-frontend:latest .
+```
+
+Then skip `docker compose pull` in steps 7 and 10.
+
 ## 1. Requirements
 
 - A Linux server with a public IPv4 address, at least 2 vCPU, 2 GB RAM and 20 GB disk.
