@@ -16,6 +16,7 @@ acnet.uz hissadorlari, aloqa: legal@acnet.uz. O'z serverida ishlatiluvchi nusxal
 - **Manzillar va o'tkazmalar**: manzillaringiz, so'rovlaringiz, tasdiqlaringiz va o'tkazma xabarlari.
 - **Shaxsiy domenlar**: qo'shgan domen nomlari va ularning tasdiqlash holati.
 - **Chiquvchi xat metama'lumotlari**: jo'natuvchi manzil, qabul qiluvchi, mavzu, matn va yuborgan fayllar nomi va hajmi.
+- **Xat yo'naltirish manzili**: yo'naltirishni yoqsangiz, kod bilan tasdiqlagan shaxsiy email manzilingiz.
 - **Telegram fayl identifikatorlari** (`file_id`): administratorlar chatiga yetkazilgan ilovalar va kiruvchi xat ilovalari uchun.
 - **Texnik ma'lumotlar**: xavfsizlik va barqarorlik uchun qisqa muddat saqlanadigan so'rov jurnallari.
 

@@ -32,6 +32,14 @@ updates:
       site-deps:
         patterns: ["*"]
 
+  - package-ecosystem: npm
+    directory: /admin
+    schedule:
+      interval: weekly
+    groups:
+      admin-deps:
+        patterns: ["*"]
+
   - package-ecosystem: docker
     directory: /deploy
     schedule:

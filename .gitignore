@@ -8,3 +8,4 @@ __pycache__/
 .astro/
 .pytest_cache/
 brand/renders/
+deploy/secrets/

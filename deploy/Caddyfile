@@ -12,12 +12,43 @@
 	}
 }
 
+# Refuse dot segments and doubled slashes. Path matchers below see the cleaned path while
+# the upstream receives the original one, so these could slip past an access rule.
+(safe_path) {
+	@unsafe vars_regexp {http.request.uri.path} (^|/)\.{1,2}(/|$)|//
+	abort @unsafe
+}
+
+# API proxy with request size limits: the backend reads a body before it checks auth.
+(api) {
+	handle /api/v1/outbound {
+		request_body {
+			max_size 22MB
+		}
+		reverse_proxy backend:8000
+	}
+
+	handle /api/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy backend:8000
+	}
+}
+
+(hsts) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		defer
+	}
+}
+
 # Public website.
-acnet.uz, www.acnet.uz {
+www.acnet.uz {
 	redir https://acnet.uz{uri} permanent
 }
 
-https://acnet.uz {
+acnet.uz {
 	encode zstd gzip
 	reverse_proxy site:80
 }
@@ -26,12 +57,84 @@ https://acnet.uz {
 app.acnet.uz {
 	encode zstd gzip
 
-	handle /api/* {
-		reverse_proxy backend:8000
+	route {
+		import safe_path
+
+		# Operator-only endpoints, used inside the compose network.
+		handle /api/v1/internal/* {
+			respond 404
+		}
+
+		import api
+
+		handle {
+			reverse_proxy webapp:8080
+		}
+	}
+}
+
+# Admin website. It calls the API on its own origin.
+admin.acnet.uz {
+	encode zstd gzip
+	import hsts
+	# Deferred, so these replace the headers set by the upstream instead of duplicating them.
+	header {
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		X-Robots-Tag "noindex, nofollow"
+		defer
 	}
 
-	handle {
-		reverse_proxy webapp:8080
+	route {
+		import safe_path
+
+		handle /api/v1/internal/* {
+			respond 404
+		}
+
+		import api
+
+		handle {
+			reverse_proxy admin:8080
+		}
+	}
+}
+
+# Uptime Kuma. Only the public status page is open; the dashboard, first-run setup and
+# socket.io require basic auth. Paths match Uptime Kuma 2.5.13; check them when upgrading.
+status.acnet.uz {
+	encode zstd gzip
+	import hsts
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		defer
+	}
+
+	@public {
+		method GET HEAD
+		path /status /status/* /status-page /api/status-page/* /assets/* /upload/* /icon.svg /favicon.ico /apple-touch-icon.png /icon-192x192.png /icon-512x512.png /manifest.json /serviceWorker.js /robots.txt
+	}
+
+	route {
+		import safe_path
+
+		# The status page with slug "default".
+		redir / /status
+
+		handle @public {
+			reverse_proxy uptime-kuma:3001
+		}
+
+		handle {
+			basic_auth {
+				admin {$KUMA_BASIC_AUTH_HASH}
+			}
+			reverse_proxy uptime-kuma:3001
+		}
 	}
 }
 

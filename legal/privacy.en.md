@@ -16,6 +16,7 @@ acnet.uz contributors, contact legal@acnet.uz. Operators of self-hosted instance
 - **Mailboxes and transfers**: your addresses, requests, approvals and transfer messages.
 - **Custom domains**: the domain names you add and their verification status.
 - **Outbound mail metadata**: sender mailbox, recipient address, subject, body text, and the names and sizes of attachments you send.
+- **Forwarding email**: if you turn on forwarding, the personal email address you confirmed with a code.
 - **Telegram file identifiers** (`file_id`) for attachments relayed to the admin chat and for inbound mail attachments.
 - **Technical data**: request logs needed for security and reliability, kept for a short period.
 

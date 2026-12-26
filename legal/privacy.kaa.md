@@ -16,6 +16,7 @@ acnet.uz qatnasıwshıları, baylanıs: legal@acnet.uz. Óz serverinde islenetu�
 - **Mánziller hám ótkiziwler**: mánzillerińiz, arzaları, qararları hám ótkiziw xabarları.
 - **Jeke domenler**: qosqan domen atları hám olardıń tastıyıqlaw jaǵdayı.
 - **Shıǵıs xat metamaǵlıwmatları**: jiberiwshi mánzil, alıwshı, tema, tekst hám jiberilgen fayllardıń atları hám ólшemi.
+- **Xat jiberiw mánzili**: jiberiwdi qossańız, kod penen tastıyıqlaǵan jeke email mánzilińiz.
 - **Telegram fayl identifikatorları** (`file_id`): administrator sáwbetine jetkizilgen qosımshalar hám kirис xatlar qosımshaları ushın.
 - **Texnikalıq maǵlıwmatlar**: qáwipsizlik hám ishenimlilik ushın qısqa múddet saqlanatuǵın sorawlar jurnalı.
 

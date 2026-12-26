@@ -1,9 +1,8 @@
 name: Build images
 
+# Called by ci.yml after every CI job has passed.
 on:
-  push:
-    branches: [main]
-    tags: ["v*"]
+  workflow_call:
 
 permissions:
   contents: read
@@ -30,6 +29,9 @@ jobs:
           - name: site
             context: .
             file: site/Dockerfile
+          - name: admin
+            context: .
+            file: admin/Dockerfile
     steps:
       - uses: actions/checkout@v7.0.1
 

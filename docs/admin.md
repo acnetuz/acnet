@@ -1,6 +1,11 @@
-# Administration in Telegram
+# Administration
 
-Administrators are the Telegram user ids listed in `ADMIN_IDS`. They receive all moderation requests in the admin chat with the bot. Every decision triggers a Telegram notification to the requester.
+There are two kinds of administrators:
+
+- **Owners** are the Telegram user ids listed in `ADMIN_IDS`. Only owners can use `/admin` and the admin website.
+- **Recipients** are extra Telegram user ids that owners add in the admin website. They receive the same notifications and can accept or decline them in Telegram.
+
+Both receive all moderation requests in their chat with the bot. Every decision triggers a Telegram notification to the requester.
 
 Administrators do not see passwords. Verification credentials are never sent to the admin chat.
 
@@ -64,7 +69,23 @@ Record the reason in the notification text if your team has a template for it.
 - Do not copy personal data from requests into other chats or documents.
 - Requests are retained only as long as the platform needs them. Follow the retention text in `legal/privacy.<lang>.md`.
 
-## 9. Admin list
+## 9. Admin website
+
+1. Send `/admin` to the bot in a private chat.
+2. Open the link from the reply. It works once and expires after 5 minutes. Do not forward it.
+3. You stay signed in for 12 hours, or until you sign out.
+
+The website at `https://admin.acnet.uz` lists institutions, mailboxes, transfers, outbound letters, custom domains and users. You can accept or reject schools there (set the slug to accept) and decide every other request.
+
+### Moving a mailbox to another account
+
+In the mailbox list, choose the mailbox, choose to reassign it and enter the Telegram id of the new owner (find it in the user list). The new owner must be verified and belong to the same institution. Open transfers of that mailbox are denied, and both users are notified.
+
+### Notification recipients
+
+Owners add a recipient by Telegram id, with an optional label. The person must have started the bot first: a test message is sent, and the id is refused if the bot cannot reach it. Removing a recipient revokes access immediately, including the buttons in messages already sent. Owners cannot be removed here. A recipient sees moderation requests with personal data, so add only people you trust.
+
+## 10. Admin list
 
 Changes to `ADMIN_IDS` take effect after the backend restarts:
 

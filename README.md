@@ -36,6 +36,8 @@ flowchart LR
     B -->|providers| P[Kundalik / EMIS / HEMIS]
     C[Caddy] --> W
     C --> X[site<br/>Astro]
+    C --> A[admin<br/>Vite + React]
+    C --> K[Uptime Kuma<br/>status page]
     C -->|/api| B
 ```
 
@@ -46,7 +48,8 @@ flowchart LR
 | `backend/` | Python 3.12, uv, package `acnet`: domain, application, infrastructure, interfaces (HTTP, bot, SMTP) |
 | `webapp/` | Telegram Mini App (Vite, React, TypeScript, Tailwind) |
 | `site/` | Public website `acnet.uz` (Astro, React islands, Tailwind) |
-| `brand/` | HyperFrames sources for icon, banner, og image and bot photo |
+| `admin/` | Admin website `admin.acnet.uz` (Vite, React, TypeScript, Tailwind) |
+| `brand/` | HTML sources for icon, banner, og image and bot photo, rendered with headless Chromium |
 | `config/botconfig.json` | All brand strings, bot username, domains, colors, providers and limits |
 | `legal/` | Terms of Service and Privacy Policy, `tos.<lang>.md`, `privacy.<lang>.md` |
 | `deploy/` | `compose.yaml` and `Caddyfile` for self-hosting |
@@ -59,7 +62,7 @@ Requirements: Docker with Compose, a domain with DNS you control, and a Telegram
 ```bash
 git clone https://github.com/aliakseych/acnet.git
 cd acnet/deploy
-cp .env.example .env   # fill in BOT_TOKEN, WEBHOOK_SECRET, ADMIN_IDS, DOMAIN values
+cp .env.example .env   # fill in BOT_TOKEN, WEBHOOK_SECRET, ADMIN_IDS, KUMA_BASIC_AUTH_HASH, DOMAIN values
 docker compose up -d
 ```
 
@@ -74,6 +77,7 @@ cd backend && uv sync && uv run pytest
 # webapp and site
 cd webapp && bun install && bun test && bun run build
 cd site && bun install && bun test && bun run build
+cd admin && bun install && bun run build
 ```
 
 ## Configuration
@@ -87,7 +91,7 @@ cd site && bun install && bun test && bun run build
 - [docs/selfhost.md](docs/selfhost.md): running your own instance
 - [docs/custom-domains.md](docs/custom-domains.md): verifying an institution's own domain
 - [docs/sso-and-providers.md](docs/sso-and-providers.md): adding an identity provider
-- [docs/admin.md](docs/admin.md): administrator flows in Telegram
+- [docs/admin.md](docs/admin.md): administrator flows in Telegram and the admin website
 - [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
 ## License

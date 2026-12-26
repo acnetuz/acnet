@@ -28,12 +28,13 @@ services:
       CONFIG_PATH: config/botconfig.json
       LEGAL_DIR: legal
       SMTP_LISTEN_PORT: "25"
+      SMTP_ENABLED: "1"
+      KUMA_BASIC_AUTH_HASH: "" # in .env for Caddy only; the backend does not get it
     depends_on:
       mongo:
         condition: service_healthy
     ports:
-      - "25:25"     # inbound SMTP (MX)
-      - "8000:8000" # HTTP API and Telegram webhook, reached through Caddy
+      - "25:25" # inbound SMTP (MX). The HTTP API on 8000 is reached only through Caddy.
     volumes:
       - ./secrets:/run/secrets:ro   # DKIM private key lives here, see DKIM_PRIVATE_KEY_PATH
     healthcheck:
@@ -41,6 +42,10 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 768M
 
   webapp:
     image: ghcr.io/aliakseych/acnet-webapp:latest
@@ -52,6 +57,27 @@ services:
     image: ghcr.io/aliakseych/acnet-site:latest
     restart: unless-stopped
 
+  admin:
+    image: ghcr.io/aliakseych/acnet-admin:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13-slim # healthcheck is built into the image
+    restart: unless-stopped
+    environment:
+      UPTIME_KUMA_DB_TYPE: sqlite
+    volumes:
+      - kuma-data:/app/data
+    # Separate network: the monitor checks public addresses and cannot reach MongoDB or the backend directly.
+    networks:
+      - status
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -59,12 +85,18 @@ services:
       - backend
       - webapp
       - site
+      - admin
+      - uptime-kuma
+    networks:
+      - default
+      - status
     ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      KUMA_BASIC_AUTH_HASH: ${KUMA_BASIC_AUTH_HASH:?set KUMA_BASIC_AUTH_HASH in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -74,3 +106,7 @@ volumes:
   mongo-data:
   caddy-data:
   caddy-config:
+  kuma-data:
+
+networks:
+  status:

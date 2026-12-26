@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -77,6 +78,22 @@ jobs:
         working-directory: site
         run: bun run build
 
+  admin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+      - name: Install
+        working-directory: admin
+        run: bun install --frozen-lockfile
+      - name: Test
+        working-directory: admin
+        run: bun run test --passWithNoTests
+      - name: Build
+        working-directory: admin
+        run: bun run build
+
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -110,3 +127,11 @@ jobs:
             e2e/__screenshots__
             e2e/playwright-report
           if-no-files-found: ignore
+
+  images:
+    needs: [backend, webapp, site, admin, e2e]
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build.yml

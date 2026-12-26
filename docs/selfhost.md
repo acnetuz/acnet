@@ -21,11 +21,17 @@ Pick the zone you control. The examples use `acnet.example.uz` as the root domai
 | A | `mx` | `203.0.113.10` | Mail exchanger host name |
 | A | `app` | `203.0.113.10` | Mini app and API |
 | A | `@` | `203.0.113.10` | Public site |
+| A | `admin` | `203.0.113.10` | Admin website |
+| A | `status` | `203.0.113.10` | Status page (Uptime Kuma) |
 | A | `*` | `203.0.113.10` | Institution subdomains |
 | MX | `@` | `10 mx.acnet.example.uz.` | Route mail for the zone to the server |
+| MX | `*` | `10 mx.acnet.example.uz.` | Route mail for institution subdomains |
 | TXT | `@` | `v=spf1 ip4:203.0.113.10 -all` | SPF: only this server sends mail |
+| TXT | `*` | `v=spf1 ip4:203.0.113.10 -all` | SPF for institution subdomains (`<slug>.acnet.example.uz`) |
 | TXT | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:postmaster@acnet.example.uz` | DMARC policy |
 | TXT | `acnet._domainkey` | value from the DKIM keygen step | DKIM public key |
+
+SPF is checked against the sender's domain and is not inherited, so institution subdomains need the wildcard record. DKIM needs only the root record: the backend signs all mail with `d=acnet.example.uz`, which DMARC accepts for subdomains under its default relaxed alignment.
 
 If you delegate the subdomain only, create these records inside that subdomain and keep the names relative to it.
 
@@ -57,8 +63,13 @@ uv run python -m acnet.infrastructure.mail.dkim_keygen \
 The script prints the TXT value for `acnet._domainkey`. Add it to DNS, then restrict the private key:
 
 ```bash
-chmod 600 deploy/secrets/dkim.key
+cd deploy
+uid=$(docker compose run --rm --no-deps backend id -u)   # the backend does not run as root
+sudo chown "$uid" secrets/dkim.key
+sudo chmod 600 secrets/dkim.key
 ```
+
+Run these after `.env` is filled in (step 6).
 
 Never commit `deploy/secrets/`. The directory is mounted read-only into the backend container at `/run/secrets`.
 
@@ -86,9 +97,10 @@ Fill in:
 - `BOT_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_IDS` (your Telegram user ids, comma separated)
 - `PUBLIC_API_URL` (for example `https://app.acnet.example.uz`)
 - `ACME_EMAIL`
+- `KUMA_BASIC_AUTH_HASH`: run `docker run --rm -it caddy:2 caddy hash-password`, then paste the result inside single quotes. The user name is `admin`.
 - `SMTP_HOSTNAME` (must equal the MX host name, for example `mx.acnet.example.uz`)
 
-Edit the `Caddyfile` host names to your domains. Replace `acnet.uz` and `app.acnet.uz` with your values, and keep the reserved slugs in `botconfig.json` in sync with the names you use.
+Edit the `Caddyfile` host names to your domains. Replace `acnet.uz`, `app.acnet.uz`, `admin.acnet.uz` and `status.acnet.uz` with your values, set `brand.admin_url` in `botconfig.json` to the admin address, and keep the reserved slugs in `botconfig.json` in sync with the names you use.
 
 ## 7. Start
 
@@ -110,21 +122,45 @@ nc -vz mx.acnet.example.uz 25             # must connect
 
 Send a test letter from an external mail account to an active mailbox and confirm it reaches the owner's Telegram chat.
 
-## 8. Legal texts and server location
+The backend HTTP port is not published, and `/api/v1/internal/*` is not reachable from outside.
+
+## 8. Status page (Uptime Kuma)
+
+Do this right after the first start.
+
+1. Open `https://status.acnet.example.uz/dashboard`. Enter the basic auth user `admin` and your password.
+2. Create the Uptime Kuma account. Use a different password.
+3. Add the monitors:
+
+| Monitor | Type | Target |
+|---|---|---|
+| API | HTTP(s) | `https://app.acnet.example.uz/api/v1/config` |
+| Public site | HTTP(s) | `https://acnet.example.uz` |
+| Mini app | HTTP(s) | `https://app.acnet.example.uz` |
+| Admin website | HTTP(s) | `https://admin.acnet.example.uz` |
+| Inbound mail | TCP Port | `mx.acnet.example.uz`, port 25 |
+| MongoDB not exposed | TCP Port, Upside Down Mode on | server IP, port 27017 |
+
+4. Create a status page with the slug `default` and add the monitors to a group. Leave the MongoDB monitor off the public page. `https://status.acnet.example.uz` shows this page without a password; do not set "Domain Names" in the page settings.
+5. Set up a notification (for example Telegram) for the monitors.
+
+The monitor runs on its own Docker network and checks the public addresses. It shares the server with acnet, so it cannot report that the whole server is down; use an external check for that.
+
+## 9. Legal texts and server location
 
 - `legal/tos.<lang>.md` and `legal/privacy.<lang>.md` are served by the API. Review and replace the placeholders for your organization before going live. Set your contact address and jurisdiction.
 - Personal data of citizens of Uzbekistan must be stored on servers in Uzbekistan under Law ZRU-547 on personal data. Deploy the database and backend on a server in the country, or document the lawful basis for any other location. The privacy text states the server location; update it to match your deployment.
 
-## 9. Updating
+## 10. Updating
 
 ```bash
 cd deploy
 docker compose pull && docker compose up -d
 ```
 
-Back up `mongo-data` before major upgrades: `docker compose exec mongo mongodump --archive > backup.archive`.
+Back up `mongo-data` before major upgrades: `docker compose exec mongo mongodump --archive > backup.archive`. Uptime Kuma data is in the `kuma-data` volume.
 
-## 10. Troubleshooting
+## 11. Troubleshooting
 
 - **Certificate not issued**: check that `*` and the explicit A records point to the server and that ports 80 and 443 are open.
 - **Mail rejected by recipients**: check PTR, SPF, DKIM selector and DMARC. Send a test to a mail-tester service.
