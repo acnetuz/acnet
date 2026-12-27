@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from functools import cached_property
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,7 +17,9 @@ class Settings(BaseSettings):
     bot_token: str = ""
     webhook_secret: str = ""
     admin_ids_raw: str = Field(default="", alias="ADMIN_IDS")
-    mongo_url: str | None = None
+    storage: Literal["sqlite", "mongo"] = "sqlite"
+    sqlite_path: Path = Path("data/acnet.db")
+    mongo_url: str | None = None  # only with STORAGE=mongo
     mongo_db: str = "acnet"
     public_api_url: str = "https://app.acnet.uz"
     config_path: Path = Path("config/botconfig.json")

@@ -23,6 +23,7 @@ from acnet.infrastructure.dns.verifier import DnsVerifierImpl
 from acnet.infrastructure.i18n import JsonTranslator
 from acnet.infrastructure.mail.direct import DirectMxSender
 from acnet.infrastructure.mongo.repos import MongoStore
+from acnet.infrastructure.sqlite import SqliteStore
 from acnet.infrastructure.providers.registry import ProviderSettings, build_providers, close_providers
 from acnet.infrastructure.telegram.notifier import TelegramNotifier
 from acnet.interfaces.bot import build_dispatcher
@@ -30,6 +31,7 @@ from acnet.interfaces.bot.setup import configure_bot
 from acnet.interfaces.http.errors import install_error_handlers
 from acnet.interfaces.http.admin import router as admin_router
 from acnet.interfaces.http.routes import router
+from acnet.interfaces.http.static import install_static
 from acnet.interfaces.bot.inbound import make_deliver
 from acnet.interfaces.smtp.handler import InboundHandler, create_smtp_controller
 
@@ -49,7 +51,7 @@ async def _serve_smtp(container: Container) -> AsyncIterator[None]:
         yield
         return
 
-    # aiosmtpd's Controller runs its own event loop in a thread; Mongo/aiogram clients are bound
+    # aiosmtpd's Controller runs its own event loop in a thread; storage and aiogram clients are bound
     # to the app loop, so every call is scheduled there.
     app_loop = asyncio.get_running_loop()
     deliver = make_deliver(container)
@@ -84,17 +86,21 @@ async def _serve_smtp(container: Container) -> AsyncIterator[None]:
 async def _production(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
     config = load_bot_config(settings.config_path)
-    if settings.mongo_url is None:
-        raise RuntimeError("MONGO_URL is required")
+    if settings.storage == "mongo" and settings.mongo_url is None:
+        raise RuntimeError("MONGO_URL is required with STORAGE=mongo")
     if settings.dkim_private_key_path is None:
         raise RuntimeError("DKIM_PRIVATE_KEY_PATH is required")
 
     # Resources close in reverse order: SMTP stops first, then pending forwards, then the clients they use.
     async with AsyncExitStack() as cleanup:
-        mongo = AsyncMongoClient(settings.mongo_url)
-        cleanup.push_async_callback(mongo.close)
-        store = MongoStore(db=mongo[settings.mongo_db])
-        await store.ensure_indexes()
+        if settings.storage == "mongo":  # not deployed; kept for later use
+            mongo = AsyncMongoClient(settings.mongo_url)
+            cleanup.push_async_callback(mongo.close)
+            store = MongoStore(db=mongo[settings.mongo_db])
+            await store.ensure_indexes()
+        else:
+            store = SqliteStore(settings.sqlite_path)
+            cleanup.callback(store.close)
 
         providers = build_providers(
             ProviderSettings.from_env(os.environ),
@@ -135,7 +141,9 @@ async def _production(app: FastAPI) -> AsyncIterator[None]:
             yield
 
 
-def create_app(container: Container | None = None, *, dispatcher: Any = None, bot: Any = None) -> FastAPI:
+def create_app(
+    container: Container | None = None, *, dispatcher: Any = None, bot: Any = None, static_dir: Path | None = None
+) -> FastAPI:
     """With a container the app is wired in-process (tests). Without one, the lifespan builds production deps."""
     config = container.config if container is not None else load_bot_config(BOT_CONFIG_PATH)
 
@@ -160,6 +168,9 @@ def create_app(container: Container | None = None, *, dispatcher: Any = None, bo
     install_error_handlers(app)
     app.include_router(router)
     app.include_router(admin_router)
+    static_dir = static_dir or (Path(os.environ["STATIC_DIR"]) if os.environ.get("STATIC_DIR") else None)
+    if static_dir is not None:
+        install_static(app, static_dir, config.brand)
     return app
 
 

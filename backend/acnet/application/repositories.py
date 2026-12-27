@@ -1,4 +1,4 @@
-"""Repository ports used by use cases. Implemented by `infrastructure/mongo` and `infrastructure/memory`.
+"""Repository ports used by use cases. Implemented by `infrastructure/memory`, `sqlite` (memory written through to a file) and `mongo`.
 
 `replace_if` methods are atomic compare-and-set writes: they store the new value only while the
 record is still in the given previous state, and return False when someone else decided first.

@@ -91,6 +91,7 @@ async def test_production_shutdown_closes_mongo_and_provider_clients(monkeypatch
 
     key = tmp_path / "dkim.pem"
     key.write_bytes(b"key")
+    monkeypatch.setenv("STORAGE", "mongo")
     monkeypatch.setenv("MONGO_URL", "mongodb://unused")
     monkeypatch.setenv("DKIM_PRIVATE_KEY_PATH", str(key))
     monkeypatch.setenv("CONFIG_PATH", str(ROOT / "config" / "botconfig.json"))
