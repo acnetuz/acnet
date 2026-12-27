@@ -23,5 +23,5 @@ Out of scope: third-party identity providers (Kundalik, EMIS, HEMIS), Telegram i
 ## Security notes for operators
 
 - Rotate `BOT_TOKEN` and `WEBHOOK_SECRET` if they leak. Never commit `.env`.
-- Restrict `MONGO_URL` to the private network; do not expose MongoDB publicly.
+- Keep the `acnet-data` volume (the SQLite database) and its backups readable by the operator only.
 - Keep the DKIM private key readable only by the backend user.

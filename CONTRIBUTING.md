@@ -13,7 +13,7 @@ Thank you for helping. Read [docs/contract.md](docs/contract.md) first: it descr
 ## Workflow
 
 1. Open an issue first for anything larger than a typo fix.
-2. Write tests before the code (TDD). Backend tests use `pytest` with `respx` for HTTP providers; mock-only tests do not replace an integration check against MongoDB.
+2. Write tests before the code (TDD). Backend tests use `pytest` with `respx` for HTTP providers; mock-only tests do not replace an integration check against a real database (SQLite in `tests/unit/test_sqlite_store.py`; MongoDB tests run when `MONGO_URL` is set).
 3. Keep commits focused: one logical change per commit, with a conventional message (`feat:`, `fix:`, `docs:`, `chore:`, `ci:`).
 4. Make sure the checks pass locally:
    - `cd backend && uv run pytest`

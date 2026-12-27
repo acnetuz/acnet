@@ -32,7 +32,7 @@ flowchart LR
     S[Sender on the Internet] -->|SMTP :25| B
     B -->|relay inbound| T
     B -->|DKIM, direct MX| R[Recipient MX]
-    B --> M[(MongoDB)]
+    B --> M[(SQLite)]
     B -->|providers| P[Kundalik / EMIS / HEMIS]
     C[Caddy] --> W
     C --> X[site<br/>Astro]
@@ -52,7 +52,7 @@ flowchart LR
 | `brand/` | HTML sources for icon, banner, og image and bot photo, rendered with headless Chromium |
 | `config/botconfig.json` | All brand strings, bot username, domains, colors, providers and limits |
 | `legal/` | Terms of Service and Privacy Policy, `tos.<lang>.md`, `privacy.<lang>.md` |
-| `frontend/` | Dockerfile and nginx config: one image serving `site/`, `webapp/` and `admin/` |
+| `Dockerfile` | One image: API, bot, SMTP and the three frontends |
 | `deploy/` | `compose.yaml` and `Caddyfile` for self-hosting |
 | `docs/` | Contract, self-hosting, custom domains, providers, administration |
 
@@ -63,7 +63,7 @@ Requirements: Docker with Compose, a domain with DNS you control, and a Telegram
 ```bash
 git clone https://github.com/acnetuz/acnet.git
 cd acnet/deploy
-cp .env.example .env   # fill in BOT_TOKEN, WEBHOOK_SECRET, ADMIN_IDS, KUMA_BASIC_AUTH_HASH, DOMAIN values
+cp .env.example .env   # fill in BOT_TOKEN, WEBHOOK_SECRET, ADMIN_IDS, DOMAIN values
 docker compose up -d
 ```
 
@@ -84,7 +84,7 @@ cd admin && bun install && bun run build
 ## Configuration
 
 - **`config/botconfig.json`** holds everything brand-specific: names, domains, bot username, colors, icon and banner paths, enabled providers, reserved slugs and limits. Nothing brand-specific is hardcoded in code. Fork the file to rebrand.
-- **Environment variables** (backend) are listed in [`deploy/.env.example`](deploy/.env.example): `BOT_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_IDS`, `MONGO_URL`, `MONGO_DB`, `PUBLIC_API_URL`, `CONFIG_PATH`, `LEGAL_DIR`, `DKIM_SELECTOR`, `DKIM_PRIVATE_KEY_PATH`, `SMTP_LISTEN_PORT`, `SMTP_HOSTNAME`, and the provider base URLs.
+- **Environment variables** (backend) are listed in [`deploy/.env.example`](deploy/.env.example): `BOT_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_IDS`, `SQLITE_PATH`, `PUBLIC_API_URL`, `CONFIG_PATH`, `LEGAL_DIR`, `DKIM_SELECTOR`, `DKIM_PRIVATE_KEY_PATH`, `SMTP_LISTEN_PORT`, `SMTP_HOSTNAME`, and the provider base URLs.
 - **Legal texts** in `legal/` are served by the API and the site. Edit them for your jurisdiction and operator before going live.
 
 ## Documentation

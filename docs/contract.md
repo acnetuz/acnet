@@ -10,10 +10,10 @@ is relayed to the owner's Telegram chat by the bot; outbound letters go through 
 ## Layout
 | Path | Owner stack |
 |---|---|
-| `backend/` | Python 3.12, uv, package `acnet`: FastAPI (mini-app API + Telegram webhook), aiogram 3, pymongo async (`AsyncMongoClient`), aiosmtpd (inbound SMTP :25), aiosmtplib + dkimpy (direct MX outbound with DKIM), dnspython |
+| `backend/` | Python 3.12, uv, package `acnet`: FastAPI (mini-app API + Telegram webhook), aiogram 3, SQLite (`sqlite3`; pymongo kept for `STORAGE=mongo`), aiosmtpd (inbound SMTP :25), aiosmtplib + dkimpy (direct MX outbound with DKIM), dnspython |
 | `backend/acnet/domain` | entities, value objects, domain errors — pure, no I/O |
 | `backend/acnet/application` | use cases (services) + `ports.py` (Protocols). Depends on domain only |
-| `backend/acnet/infrastructure` | `mongo/`, `memory/` (in-memory repos for tests), `providers/` (EMIS, Kundalik/eMaktab, HEMIS), `mail/`, `dns/`, `telegram/` |
+| `backend/acnet/infrastructure` | `sqlite/` (default storage: `memory/` written through to a file), `memory/`, `mongo/` (kept, not deployed), `providers/` (EMIS, Kundalik/eMaktab, HEMIS), `mail/`, `dns/`, `telegram/` |
 | `backend/acnet/interfaces` | `http/` (FastAPI routers), `bot/` (aiogram handlers, admin callbacks), `smtp/` (aiosmtpd handler) |
 | `backend/acnet/locales/<lang>.json` | bot strings |
 | `webapp/` | Telegram Mini App, Vite + React + TS + Tailwind; started from `~/Projects/components/templates/telegram-app`, components from `~/Projects/components/` |
@@ -21,7 +21,7 @@ is relayed to the owner's Telegram chat by the bot; outbound letters go through 
 | `brand/` | HTML sources for icon, banner, og image, bot photo, rendered with headless Chromium; renders copied to `site/public/brand`, `webapp/public/brand`, `backend/assets`, `misc/images` |
 | `config/botconfig.json` | **all** brand strings, bot username, domains, colors, icon paths, enabled providers, limits. Nothing brand-specific is hardcoded. |
 | `legal/{tos,privacy}.<lang>.md` | ToS / Privacy, editable files, served by API and site |
-| `deploy/` | `compose.yaml` (mongo, backend, frontend, uptime-kuma, caddy), `Caddyfile` |
+| `deploy/` | `compose.yaml` (acnet, caddy), optional `compose.status.yaml` (uptime-kuma), `Caddyfile` |
 
 ## Languages
 Codes everywhere: `uz` (Latin), `ru`, `en`, `kaa` (Karakalpak), `tg` (Tajik), `kk` (Kazakh), `ky` (Kyrgyz). Default `uz`.
@@ -31,12 +31,12 @@ Academic: font **Libertinus Serif** (headings) + **Inter** (UI body). Colors (al
 navy `#14213D`, oxford ink `#1F2A44`, parchment `#F7F3EA`, gold `#B08D57`, burgundy `#7A1F2B`, muted `#6B7280`.
 
 ## Env (backend)
-`BOT_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_IDS` (comma list of Telegram user ids), `MONGO_URL`, `MONGO_DB=acnet`,
+`BOT_TOKEN`, `WEBHOOK_SECRET`, `ADMIN_IDS` (comma list of Telegram user ids), `STORAGE=sqlite`, `SQLITE_PATH`, `STATIC_DIR`,
 `PUBLIC_API_URL` (https://app.acnet.uz), `CONFIG_PATH=config/botconfig.json`, `LEGAL_DIR=legal`,
 `DKIM_SELECTOR=acnet`, `DKIM_PRIVATE_KEY_PATH`, `SMTP_LISTEN_PORT=25`, `SMTP_HOSTNAME=mx.acnet.uz`,
 `EMIS_GATEWAY_URL`, `KUNDALIK_BASE_URL`, `HEMIS_BASE_URL_TEMPLATE`.
 
-## Mongo collections
+## Collections (SQLite tables; Mongo collections when `STORAGE=mongo`)
 `users`, `institutions`, `mailboxes`, `transfers`, `outbound`, `custom_domains`.
 
 ## Domain rules
@@ -108,13 +108,13 @@ Each provider = repository-like adapter + service, replaceable via `config.provi
 ### Palette and logo
 `config/botconfig.json` `brand.colors` keys: `primary #004C84`, `primary_dark #00365E`, `accent #C4E6FF`, `bg #FFFFFF`,
 `surface #F3F8FC`, `ink #0F1E2E`, `muted #56677A`, `danger #B42318`. The old navy/parchment/gold/burgundy keys are removed;
-CSS vars are `--c-<key>` (`--c-primary_dark`). No cream/parchment anywhere. The logo everywhere is the repo-root `icon.svg`
-(copied into each app's public dir; the root file is never modified). New brand key `admin_url: https://admin.acnet.uz`.
+CSS vars are `--c-<key>` (`--c-primary_dark`). No cream/parchment anywhere. The logo everywhere is `site/public/brand/icon.svg`
+(copied into each app's public dir). New brand key `admin_url: https://admin.acnet.uz`.
 `reserved_slugs` includes `admin`, `status`.
 
 ### Address aliases
 `<a.b+tag>@domain` resolves like Gmail: everything from the first `+` is ignored and dots are ignored, case-insensitive.
-Mailboxes are unique per institution by **local key** = local part without dots (Mongo field `local_key`, backfilled for
+Mailboxes are unique per institution by **local key** = local part without dots (derived from the local part; with Mongo a `local_key` field, backfilled for
 existing documents at startup). `find_open(institution_id, local)` and `find_by_address(local, domain)` match by local key,
 so requesting a dot variant of a taken address is a transfer request / `already_yours`. `+` is never allowed when creating.
 Role names (`admin administrator postmaster hostmaster webmaster abuse security root noreply no-reply support`, compared by
@@ -151,7 +151,7 @@ Inbound mail already carrying `X-Acnet-Forwarded` is not forwarded again. Withou
 reported to the user in Telegram, at most once an hour.
 
 ### Admins
-*Owners* = env `ADMIN_IDS`. *Recipients* = extra Telegram user ids stored in Mongo (`admin_recipients`), managed only by
+*Owners* = env `ADMIN_IDS`. *Recipients* = extra Telegram user ids stored (`admin_recipients`), managed only by
 owners in the admin web. Owners and recipients receive every admin notification with its inline buttons and may decide them
 from Telegram; removal revokes immediately. Only owners may use the admin web and `/admin`.
 
@@ -190,7 +190,9 @@ Ownership is re-checked on each request. Token exchange is rate limited.
 `status` filters take the domain enum values; omitted = all, newest first. `limit` defaults 50, max 200.
 
 ### Deploy
-`admin/` = Vite + React + TS + Tailwind SPA, served by nginx on 8082 in the `frontend` service, image `ghcr.io/acnetuz/acnet-frontend` (site 8080, mini app 8081; `frontend/`);
-it calls same-origin `/api/v1/admin/*` (Caddy `admin.acnet.uz` proxies `/api/*` to the backend). Service `uptime-kuma`
-behind `status.acnet.uz`: public status page only, everything else behind Caddy basic auth. Backend port 8000 is not
-published; `/api/v1/internal/*` is not reachable through Caddy; backend env `SMTP_ENABLED=1` in compose.
+One image `ghcr.io/acnetuz/acnet` (root `Dockerfile`), one container: the backend process also serves the built
+`site/`, `webapp/` and `admin/` by Host (`brand.app_url` -> mini app, `brand.admin_url` -> admin, else site). Admin calls
+same-origin `/api/v1/admin/*`. Caddy returns 404 for `/api/*` on the site and custom domains. Data is SQLite on the
+`acnet-data` volume. Uptime Kuma (`status.acnet.uz`, public status page only, rest behind basic auth) is optional via
+`compose.status.yaml`. Backend port 8000 is not published; `/api/v1/internal/*` is not reachable through Caddy;
+`SMTP_ENABLED=1` in compose.

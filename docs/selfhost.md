@@ -4,11 +4,10 @@ This guide is for an organization that runs its own instance of acnet.uz, for ex
 
 Everything brand-specific lives in `config/botconfig.json`. Change it before you build the images.
 
-CI publishes two images, `ghcr.io/acnetuz/acnet-backend` and `ghcr.io/acnetuz/acnet-frontend` (public site on port 8080, mini app on 8081, admin website on 8082). They contain the brand from this repository. For your own brand or domain, build both from the repository root and tag them with the names used in `deploy/compose.yaml`:
+CI publishes one image, `ghcr.io/acnetuz/acnet`: the API, bot, SMTP server, public site, mini app and admin website. It contains the brand from this repository. For your own brand or domain, build it from the repository root and tag it with the name used in `deploy/compose.yaml`:
 
 ```bash
-docker build -f backend/Dockerfile -t ghcr.io/acnetuz/acnet-backend:latest .
-docker build -f frontend/Dockerfile -t ghcr.io/acnetuz/acnet-frontend:latest .
+docker build -t ghcr.io/acnetuz/acnet:latest .
 ```
 
 Then skip `docker compose pull` in steps 7 and 10.
@@ -73,7 +72,7 @@ The script prints the TXT value for `acnet._domainkey`. Add it to DNS, then rest
 
 ```bash
 cd deploy
-uid=$(docker compose run --rm --no-deps backend id -u)   # the backend does not run as root
+uid=$(docker compose run --rm --no-deps acnet id -u)   # the app does not run as root
 sudo chown "$uid" secrets/dkim.key
 sudo chmod 600 secrets/dkim.key
 ```
@@ -125,7 +124,7 @@ curl -fsS https://app.acnet.example.uz/api/v1/config
 Check the webhook and inbound port:
 
 ```bash
-docker compose logs backend | tail -n 50  # look for "webhook set"
+docker compose logs acnet | tail -n 50  # look for "webhook set"
 nc -vz mx.acnet.example.uz 25             # must connect
 ```
 
@@ -134,6 +133,8 @@ Send a test letter from an external mail account to an active mailbox and confir
 The backend HTTP port is not published, and `/api/v1/internal/*` is not reachable from outside.
 
 ## 8. Status page (Uptime Kuma)
+
+The status page is optional. To enable it, set `COMPOSE_FILE=compose.yaml:compose.status.yaml` and `KUMA_BASIC_AUTH_HASH` in `.env`, then run `docker compose up -d`.
 
 Do this right after the first start.
 
@@ -148,9 +149,8 @@ Do this right after the first start.
 | Mini app | HTTP(s) | `https://app.acnet.example.uz` |
 | Admin website | HTTP(s) | `https://admin.acnet.example.uz` |
 | Inbound mail | TCP Port | `mx.acnet.example.uz`, port 25 |
-| MongoDB not exposed | TCP Port, Upside Down Mode on | server IP, port 27017 |
 
-4. Create a status page with the slug `default` and add the monitors to a group. Leave the MongoDB monitor off the public page. `https://status.acnet.example.uz` shows this page without a password; do not set "Domain Names" in the page settings.
+4. Create a status page with the slug `default` and add the monitors to a group. `https://status.acnet.example.uz` shows this page without a password; do not set "Domain Names" in the page settings.
 5. Set up a notification (for example Telegram) for the monitors.
 
 The monitor runs on its own Docker network and checks the public addresses. It shares the server with acnet, so it cannot report that the whole server is down; use an external check for that.
@@ -167,7 +167,14 @@ cd deploy
 docker compose pull && docker compose up -d
 ```
 
-Back up `mongo-data` before major upgrades: `docker compose exec mongo mongodump --archive > backup.archive`. Uptime Kuma data is in the `kuma-data` volume.
+All data is in one SQLite file on the `acnet-data` volume. Back it up before upgrades:
+
+```bash
+docker compose exec acnet python -c "import sqlite3; sqlite3.connect('/data/acnet.db').backup(sqlite3.connect('/data/backup.db'))"
+docker compose cp acnet:/data/backup.db ./backup.db
+```
+
+Run exactly one `acnet` container: it keeps the data in memory and writes changes to the file. Uptime Kuma data is in the `kuma-data` volume.
 
 ## 11. Troubleshooting
 

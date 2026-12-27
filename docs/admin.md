@@ -90,5 +90,5 @@ Owners add a recipient by Telegram id, with an optional label. The person must h
 Changes to `ADMIN_IDS` take effect after the backend restarts:
 
 ```bash
-cd deploy && docker compose restart backend
+cd deploy && docker compose restart acnet
 ```
