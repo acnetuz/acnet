@@ -31,7 +31,7 @@ RUN bun run build
 
 FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
