@@ -94,7 +94,10 @@ const facts = ["free", "storage", "telegram"].map((id) => ({
   <ul class="mt-8 grid gap-4 md:grid-cols-3">
     {platforms.map((p) => (
       <li class="rounded-lg border border-line p-5">
-        <img src={p.src} alt="" width="32" height="32" class="h-8 w-8 object-contain" loading="lazy" />
+        {/* The official HEMIS wordmark is white, EMIS is dark red: each gets the background it was drawn for. */}
+        <span class={`inline-flex h-12 items-center rounded-md px-3 ${p.id === "hemis" ? "bg-primary-dark" : "border border-line bg-white"}`}>
+          <img src={p.src} alt="" class="h-8 w-auto" loading="lazy" />
+        </span>
         <h3 class="mt-4 text-lg">{p.title}</h3>
         <p class="mt-1 text-muted">{p.desc}</p>
       </li>

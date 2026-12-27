@@ -1,5 +1,5 @@
 // Renders the acnet.uz brand assets from brand/src/*.html with headless Chromium.
-// The logo is the repo-root icon.svg; brand strings and colours come from config/botconfig.json.
+// The logo is site/public/brand/icon.svg; brand strings and colours come from config/botconfig.json.
 // Usage: node brand/build.mjs [site|webapp|backend|misc ...]   (default: all targets)
 // Browser: $CHROME, or the Playwright headless shell (`bunx playwright install chromium`).
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, existsSync, copyFileSync, rmSync } from 'node:fs';
@@ -12,7 +12,7 @@ const BRAND = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(BRAND, '..');
 const { brand, bot } = JSON.parse(readFileSync(join(ROOT, 'config/botconfig.json'), 'utf8'));
 const C = brand.colors;
-const LOGO = readFileSync(join(ROOT, 'icon.svg'), 'utf8');
+const LOGO = readFileSync(join(ROOT, 'site/public/brand/icon.svg'), 'utf8');
 const only = process.argv.slice(2);
 
 function findBrowser() {

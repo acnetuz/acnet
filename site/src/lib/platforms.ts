@@ -10,7 +10,7 @@ export interface PlatformLogo {
 const logoFiles: Record<string, string> = {
   kundalik: "/platforms/kundalik.ico",
   emis: "/platforms/emis.svg",
-  hemis: "/platforms/hemis.ico",
+  hemis: "/platforms/hemis.svg",
 };
 
 export const platformLogos: PlatformLogo[] = Object.entries(logoFiles)
