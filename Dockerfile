@@ -29,7 +29,7 @@ COPY config /repo/config
 COPY admin ./
 RUN bun run build
 
-FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM python:3.12-slim
 
