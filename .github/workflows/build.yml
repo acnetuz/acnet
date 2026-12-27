@@ -13,19 +13,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  images:
+  image:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: backend
-            context: .
-            file: backend/Dockerfile
-          - name: frontend
-            context: .
-            file: frontend/Dockerfile
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -40,7 +32,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+          images: ${{ env.IMAGE }}
           tags: |
             type=ref,event=branch
             type=raw,value=latest,enable={{is_default_branch}}
@@ -48,44 +40,44 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha
 
-      # Serve the frontend image and request all three sites before anything is pushed.
-      - if: matrix.name == 'frontend'
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # Run the real image and request the API and all three sites before anything is pushed.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: .
           load: true
-          tags: frontend-smoke
-          cache-from: type=gha,scope=${{ matrix.name }}
+          tags: acnet-smoke
+          cache-from: type=gha
 
-      - if: matrix.name == 'frontend'
-        name: Smoke test
+      - name: Smoke test
         run: |
-          docker run -d --name smoke -p 8080:8080 -p 8081:8081 -p 8082:8082 frontend-smoke
-          for port in 8080 8081 8082; do
-            curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null -D - "http://127.0.0.1:$port/"
-          done
-          curl -fsS -o /dev/null http://127.0.0.1:8081/some/app/route
-          curl -fsSI http://127.0.0.1:8082/some/admin/route | grep -i '^content-security-policy:'
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/no-such-page)" = 404
+          openssl genrsa -out "$RUNNER_TEMP/dkim.key" 2048
+          chmod 644 "$RUNNER_TEMP/dkim.key"
+          docker run -d --name smoke -p 8000:8000 -v "$RUNNER_TEMP/dkim.key:/run/dkim.key:ro" \
+            -e BOT_TOKEN=123456:smoke-test -e WEBHOOK_SECRET=smoke -e ADMIN_IDS=1 \
+            -e DKIM_PRIVATE_KEY_PATH=/run/dkim.key -e SMTP_ENABLED=1 acnet-smoke
+          get() { curl -fsS --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null -H "Host: $1" "http://127.0.0.1:8000$2"; }
+          get acnet.uz /api/v1/config || { docker logs smoke; exit 1; }
+          get acnet.uz /
+          get app.acnet.uz /some/app/route
+          curl -fsSI -H 'Host: admin.acnet.uz' http://127.0.0.1:8000/ | grep -i '^content-security-policy:'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: acnet.uz' http://127.0.0.1:8000/no-such-page)" = 404
+          docker exec smoke test -s /data/acnet.db
           docker rm -f smoke
 
       - id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: .
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           provenance: mode=max
           sbom: true
 
       - name: Report image size
         env:
-          IMAGE: ghcr.io/${{ github.repository }}-${{ matrix.name }}
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           platform=$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST" | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest')

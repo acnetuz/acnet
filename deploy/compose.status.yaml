@@ -1,0 +1,35 @@
+# Optional status page (status.acnet.uz). Enable in .env:
+#   COMPOSE_FILE=compose.yaml:compose.status.yaml
+#   KUMA_BASIC_AUTH_HASH='<bcrypt hash>'
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.13-slim # healthcheck is built into the image
+    restart: unless-stopped
+    environment:
+      UPTIME_KUMA_DB_TYPE: sqlite
+    volumes:
+      - kuma-data:/app/data
+    # Separate network: the monitor checks public addresses and cannot reach the app directly.
+    networks:
+      - status
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  caddy:
+    depends_on:
+      - uptime-kuma
+    networks:
+      - default
+      - status
+    environment:
+      KUMA_BASIC_AUTH_HASH: ${KUMA_BASIC_AUTH_HASH:?set KUMA_BASIC_AUTH_HASH in .env}
+    volumes:
+      - ./status.caddy:/etc/caddy/extra/status.caddy:ro
+
+volumes:
+  kuma-data:
+
+networks:
+  status:

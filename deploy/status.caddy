@@ -1,0 +1,36 @@
+# Loaded only with compose.status.yaml. (safe_path) and (hsts) come from the main Caddyfile.
+# Uptime Kuma. Only the public status page is open; the dashboard, first-run setup and
+# socket.io require basic auth. Paths match Uptime Kuma 2.5.13; check them when upgrading.
+status.acnet.uz {
+	encode zstd gzip
+	import hsts
+	header {
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		defer
+	}
+
+	@public {
+		method GET HEAD
+		path /status /status/* /status-page /api/status-page/* /assets/* /upload/* /icon.svg /favicon.ico /apple-touch-icon.png /icon-192x192.png /icon-512x512.png /manifest.json /serviceWorker.js /robots.txt
+	}
+
+	route {
+		import safe_path
+
+		# The status page with slug "default".
+		redir / /status
+
+		handle @public {
+			reverse_proxy uptime-kuma:3001
+		}
+
+		handle {
+			basic_auth {
+				admin {$KUMA_BASIC_AUTH_HASH}
+			}
+			reverse_proxy uptime-kuma:3001
+		}
+	}
+}

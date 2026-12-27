@@ -1,42 +1,22 @@
 name: acnet
 
+# Uptime Kuma is optional: see compose.status.yaml.
 services:
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    command: ["mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1}).ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-    # No published ports: MongoDB stays on the private compose network.
-
-  backend:
-    image: ghcr.io/acnetuz/acnet-backend:latest
+  acnet:
+    image: ghcr.io/acnetuz/acnet:latest
     restart: unless-stopped
     env_file: .env
     environment:
-      MONGO_URL: mongodb://mongo:27017
-      MONGO_DB: ${MONGO_DB:-acnet}
       CONFIG_PATH: config/botconfig.json
       LEGAL_DIR: legal
       SMTP_LISTEN_PORT: "25"
       SMTP_ENABLED: "1"
-      KUMA_BASIC_AUTH_HASH: "" # in .env for Caddy only; the backend does not get it
-    depends_on:
-      mongo:
-        condition: service_healthy
+      KUMA_BASIC_AUTH_HASH: "" # in .env for Caddy only; the app does not get it
     ports:
-      - "25:25" # inbound SMTP (MX). The HTTP API on 8000 is reached only through Caddy.
+      - "25:25" # inbound SMTP (MX). HTTP on 8000 is reached only through Caddy.
     volumes:
-      - ./secrets:/run/secrets:ro   # DKIM private key lives here, see DKIM_PRIVATE_KEY_PATH
+      - acnet-data:/data # SQLite database
+      - ./secrets:/run/secrets:ro # DKIM private key lives here, see DKIM_PRIVATE_KEY_PATH
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/config', timeout=3).status == 200 else 1)"]
       interval: 15s
@@ -47,57 +27,23 @@ services:
         limits:
           memory: 768M
 
-  frontend: # site on 8080, mini app on 8081, admin website on 8082
-    image: ghcr.io/acnetuz/acnet-frontend:latest
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "for p in 8080 8081 8082; do wget -qO /dev/null http://127.0.0.1:$$p/ || exit 1; done"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-  uptime-kuma:
-    image: louislam/uptime-kuma:2.5.13-slim # healthcheck is built into the image
-    restart: unless-stopped
-    environment:
-      UPTIME_KUMA_DB_TYPE: sqlite
-    volumes:
-      - kuma-data:/app/data
-    # Separate network: the monitor checks public addresses and cannot reach MongoDB or the backend directly.
-    networks:
-      - status
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-
   caddy:
     image: caddy:2
     restart: unless-stopped
     depends_on:
-      - backend
-      - frontend
-      - uptime-kuma
-    networks:
-      - default
-      - status
+      - acnet
     ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
     environment:
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
-      KUMA_BASIC_AUTH_HASH: ${KUMA_BASIC_AUTH_HASH:?set KUMA_BASIC_AUTH_HASH in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
 
 volumes:
-  mongo-data:
+  acnet-data:
   caddy-data:
   caddy-config:
-  kuma-data:
-
-networks:
-  status:
